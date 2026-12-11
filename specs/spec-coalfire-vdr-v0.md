@@ -161,7 +161,7 @@ RID: `req-coalfire-vdr-resolution`
 
 Status: `Proposed`
 
-A stamp describes a program, a host or a host group. An exposure can have a stamped program, sit on a stamped host and belong to stamped groups at once, so one rule decides which stamp is read. It is the order `stackarmor_vdr` uses, written here because this plugin is self-contained.
+A stamp describes a program, a host or a host group. An exposure can have a stamped program, sit on a stamped host and belong to stamped groups at once, so one rule decides which stamp is read. It is the order `stackarmor_vdr` uses (ruled by the owner for that plugin, 2026-12-10), written here because this plugin is self-contained. A program is the code that carries the finding, so a stamp on it is the most direct statement about the exposure; a host or a group stamp speaks for everything on it and is read only when the program has none. The order can lower a result: a program stamped Low on a host stamped High resolves to Low. That is intended, and the row names the level the deciding stamp was found at so a reviewer sees it.
 
 #### Implementation
 
@@ -186,7 +186,7 @@ When one level holds several stamps of a kind, the one that rates higher decides
 
 | ACID | Title | Status | Description | Notes |
 | --- | --- | :---: | --- | --- |
-| req-coalfire-vdr-resolution-1 | Most Specific Wins | Proposed | With a stamp of one kind on the row's program, host and group, the program's decides; without the program's, the host's; without both, the group's. | |
+| req-coalfire-vdr-resolution-1 | Program, Then Host, Then Group | Proposed | With a stamp of one kind on the row's program, host and group, the program's decides; without the program's, the host's; without both, the group's. A program stamped `low` on a host stamped `high` resolves to `low`, found at `program`. | The lowering case is a test. |
 | req-coalfire-vdr-resolution-2 | Inputs Resolve Apart | Proposed | A criticality on the program and Environmental metrics on the host both apply to one row. | |
 | req-coalfire-vdr-resolution-3 | Stricter Within A Level | Proposed | Two stamps of one kind at one level resolve to the higher-rating one, by the three rules above. | |
 | req-coalfire-vdr-resolution-4 | Missing Is Returned | Proposed | A row with no stamp of a kind at any level returns that input as missing, not as a default value. | |
@@ -262,7 +262,8 @@ The module is marked for a later move to `compliance_core`, which owns the vulne
 
 | ACID | Title | Status | Description | Notes |
 | --- | --- | :---: | --- | --- |
-| req-coalfire-vdr-score-1 | The Specification's Examples | Proposed | The function returns the specification's published scores for a set of vectors that covers scope changed and unchanged and every metric value. | Vectors and scores taken from FIRST's v3.1 examples, cited in the test. |
+| req-coalfire-vdr-score-1 | The Specification's Examples | Proposed | The function returns the specification's published scores for a set of v3.1 vectors that covers scope changed and unchanged and every metric value. | Vectors and scores taken from FIRST's v3.1 examples, cited in the test. |
+| req-coalfire-vdr-score-6 | Version 3.0 On Its Own Equations | Proposed | For v3.0 vectors the function uses the v3.0 specification's equations where they differ from v3.1 (the changed-scope modified impact and the rounding), and returns FIRST's published v3.0 scores for vectors that exercise each difference. | Not verified at the time of writing; the test cites FIRST's v3.0 document. Raised in review of PR# 5. |
 | req-coalfire-vdr-score-2 | Unset Takes Base | Proposed | With a fragment setting only `CR`, every modified metric equals its Base metric. | |
 | req-coalfire-vdr-score-3 | Unscorable Is Raised | Proposed | An absent vector, a 4.0 vector and a malformed vector each raise `Unscorable` and return no score. | |
 | req-coalfire-vdr-score-4 | Bands | Proposed | 0.0 and 3.9 are `low`, 4.0 and 6.9 `medium`, 7.0 and 8.9 `high`, 9.0 and 10.0 `critical`. | The 0.0 case is the local choice above. |
@@ -335,7 +336,7 @@ It draws one `CITES_INPUT` edge with `factors: ["pain"]` to each record the leve
 | req-coalfire-vdr-eval-7 | Registered Once | Proposed | The scheme `coalfire` is registered with `accepts_evidence=False`, and the base's `vdr-method-inputs-check` reports nothing for the action's output. | |
 | req-coalfire-vdr-eval-8 | The Default Level Is A Required Setting | Proposed | `CONFIG_SCHEMA` requires `default_n_rating`, one of `N1` to `N5`, with no schema default; a configuration without it is refused at save, and the value is recorded on every evaluation that used it. | Ruled by the owner, 2026-12-11: one setting covers any missing input, and the evaluation records which input was missing. |
 | req-coalfire-vdr-eval-9 | Unstated Agency Scope Is A Required Setting | Proposed | `CONFIG_SCHEMA` requires `unstated_agency_scope`, `one` or `more_than_one`, with no schema default; it is the scope used when an asset has no agency scope stamp, and an evaluation that used it names it in `method_defaults`. | Ruled by the owner, 2026-12-11: nothing is hard-coded. A built-in "one agency" would understate a multi-tenant offering. |
-| req-coalfire-vdr-eval-10 | Deadline And Overlap | Proposed | Open with the owner: the run deadline, set from a measured run, and whether two configurations may run together. | The repository's rule is that a limit is sized from measurement and approved. |
+| req-coalfire-vdr-eval-10 | Deadline And More Than One Configuration | Proposed | Open with the owner: the run deadline, set from a measured run; and what happens when the instance holds more than one `coalfire_eval` configuration. An exposure has one evaluation per scheme, so two configurations with different settings would overwrite each other's results and the last run would decide deadlines and reports. Proposed: `OVERLAP_ACROSS_CONFIGURATIONS = False`, and a run fails, naming the configurations, when more than one exists. | The repository's rule is that a limit is sized from measurement and approved. The configuration point was raised in review of PR# 5. |
 
 ### The Searches
 ----
