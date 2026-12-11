@@ -52,8 +52,12 @@ ENVIRONMENTAL_VALUES = {
     "MI": ("X", "H", "L", "N"),
     "MA": ("X", "H", "L", "N"),
 }
-#: Temporal metrics may appear in a finding's vector; they are accepted and not used.
-_TEMPORAL_KEYS = ("E", "RL", "RC")
+#: Temporal metrics may appear in a finding's vector; they are validated and not used.
+_TEMPORAL_VALUES = {
+    "E": ("X", "H", "F", "P", "U"),
+    "RL": ("X", "U", "W", "T", "O"),
+    "RC": ("X", "C", "R", "U"),
+}
 
 _AV = {"N": 0.85, "A": 0.62, "L": 0.55, "P": 0.2}
 _AC = {"L": 0.77, "H": 0.44}
@@ -156,9 +160,10 @@ def _parse_vector(vector: str | None, version: str | None) -> tuple[str, dict[st
         if metrics.get(key) not in _BASE_VALUES[key]:
             raise Unscorable("malformed_vector", f"Base metric {key} is missing or has a value it cannot take")
     for key, value in metrics.items():
-        if key in _BASE_KEYS or key in _TEMPORAL_KEYS:
+        if key in _BASE_KEYS:
             continue
-        if key not in ENVIRONMENTAL_VALUES or value not in ENVIRONMENTAL_VALUES[key]:
+        allowed = _TEMPORAL_VALUES.get(key) or ENVIRONMENTAL_VALUES.get(key)
+        if allowed is None or value not in allowed:
             raise Unscorable("malformed_vector", f"{key}:{value} is not a metric of CVSS {declared}")
     return declared, metrics
 
@@ -178,16 +183,17 @@ def _base_score(m: dict[str, str], version: str) -> float:
 def environmental_score(vector: str | None, version: str | None, fragment: str) -> Score:
     """Score a finding's CVSS vector with an asset's Environmental fragment.
 
-    A metric the fragment does not set (or sets to ``X``) takes the vector's value: a modified metric takes its Base
-    metric, and a requirement is Medium. An Environmental metric the finding's own vector carries is replaced by the
-    fragment's, since the asset's stamp is what the provider attests for that asset. Raises `Unscorable` for a vector
+    Only the fragment supplies Environmental metrics. A metric it does not set (or sets to ``X``) is Not Defined: a
+    modified metric takes the vector's Base metric and a requirement is Medium. An Environmental metric the finding's
+    own vector carries is validated and then ignored, whether or not the fragment sets that metric: the asset's stamp
+    is what the provider attests for the asset, and a scanner's vector must not move it. Raises `Unscorable` for a vector
     that cannot be scored and `FragmentError` for a fragment that cannot be read.
     """
     asset = parse_fragment(fragment)
     declared, m = _parse_vector(vector, version)
 
     def effective(env_key: str, base_key: str | None) -> str:
-        value = asset.get(env_key, m.get(env_key, "X"))
+        value = asset.get(env_key, "X")
         if value == "X" and base_key is not None:
             return m[base_key]
         return value
@@ -219,11 +225,7 @@ def environmental_score(vector: str | None, version: str | None, fragment: str) 
         score = roundup(roundup(min(total, 10), declared), declared)
 
     base_part = "/".join(f"{key}:{m[key]}" for key in _BASE_KEYS)
-    env_part = "/".join(
-        f"{key}:{asset.get(key, m.get(key, 'X'))}"
-        for key in ENVIRONMENTAL_VALUES
-        if asset.get(key, m.get(key, "X")) != "X"
-    )
+    env_part = "/".join(f"{key}:{asset[key]}" for key in ENVIRONMENTAL_VALUES if asset.get(key, "X") != "X")
     return Score(
         version=declared,
         base_score=_base_score(m, declared),

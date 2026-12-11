@@ -60,9 +60,23 @@ def test_a_metric_the_fragment_leaves_unset_takes_the_base_value() -> None:
     assert only_cr.environmental_vector == SHELLSHOCK + "/CR:H"
 
 
-def test_the_fragment_replaces_an_environmental_metric_the_finding_carries() -> None:
-    carried = SHELLSHOCK + "/CR:H/MAV:P"
+def test_only_the_fragment_supplies_environmental_metrics() -> None:
+    # An Environmental metric in the finding's own vector never moves the score, whether the fragment sets that
+    # metric (CR, MAV) or not (IR, MPR). Found in review of PR# 7: the first cut let an unset one through.
+    carried = SHELLSHOCK + "/CR:H/IR:L/MAV:P/MPR:H"
+    for fragment in ("CR:L/MAV:N", "AR:L", "MAC:H"):
+        plain = environmental_score(SHELLSHOCK, "3.1", fragment)
+        with_carried = environmental_score(carried, "3.1", fragment)
+        assert with_carried.environmental_score == plain.environmental_score
+        assert with_carried.environmental_vector == plain.environmental_vector
     assert environmental_score(carried, "3.1", "CR:L/MAV:N").environmental_vector == SHELLSHOCK + "/CR:L/MAV:N"
+
+
+def test_temporal_metrics_are_accepted_and_do_not_move_the_score() -> None:
+    plain = environmental_score(SHELLSHOCK, "3.1", "CR:L")
+    assert environmental_score(SHELLSHOCK + "/E:P/RL:O/RC:C", "3.1", "CR:L").environmental_score == (
+        plain.environmental_score
+    )
 
 
 def test_requirements_cap_the_modified_impact() -> None:
@@ -91,6 +105,8 @@ def test_no_modified_impact_scores_zero_and_reads_as_the_low_band() -> None:
         ("CVSS:3.1/AV:Q/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", "3.1", "malformed_vector"),
         ("CVSS:3.1/AV:N/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", "3.1", "malformed_vector"),
         ("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/ZZ:1", "3.1", "malformed_vector"),
+        ("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/E:BOGUS", "3.1", "malformed_vector"),
+        ("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/CR:Z", "3.1", "malformed_vector"),
     ],
 )
 def test_a_vector_that_cannot_be_scored_is_refused(vector: str | None, version: str | None, reason: str) -> None:
