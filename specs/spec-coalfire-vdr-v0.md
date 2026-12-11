@@ -1,0 +1,465 @@
+# Coalfire VDR Plugin Specification
+
+**`coalfire_vdr` rates every open vulnerability exposure with the method of Coalfire's whitepaper [*Coalfire's stance on Potential Agency Impact (PAIN) ratings*](https://cdn.coalfire.com/prod/resources/Whitepapers/White-Paper-Coalfire-PAIN-Rating_2026-9-30.pdf) (September 2026): an asset's criticality and the finding's CVSS Environmental score give a customer effect, and the effect with the number of agencies affected gives the PAIN level N1 to N5. It writes that level into `fedramp_20x_vdr` as the evaluation of scheme `coalfire`, and ships the Searches and the panel that show how each level was reached.**
+
+## Plugin Identity
+
+| Row | Value |
+| --- | --- |
+| Slug | `coalfire_vdr` |
+| Display name | `TAP Coalfire VDR` |
+| Description | The Coalfire PAIN rating method for FedRAMP VDR: a finding's N-level from its asset's criticality, its CVSS Environmental score and the agencies affected. |
+| Kind | Method plugin. It consumes `fedramp_20x_vdr` (the exposures, the finding reach, the evaluation shape, the PAIN levels and the timeframe rows), `computing_core` (the program, host or host group a stamp describes) and `compliance_core` (vulnerability facts), writes its end result into `fedramp_20x_vdr` as the evaluations of scheme `coalfire`, and is consumed by the pages and products that show vulnerability posture. |
+
+Default dimensions, one key for every node and edge the plugin ships:
+
+| Key | Value | Why |
+| --- | --- | --- |
+| `fedramp.rule` | `vdr` | The same rule-family key as `fedramp_20x_vdr`, so one filter scopes to VDR. The value is not the entity type. |
+
+## Philosophy
+
+FedRAMP publishes the PAIN levels and the table from a customer effect and an agency scope to a level (VER-EVA-EPA). It does not say how a provider decides the effect. The whitepaper supplies one way: classify each asset's criticality once, compute the CVSS Environmental score for the finding on that asset, and read the effect from a published calibration table. The paper's argument is that the two inputs measure different things, so both are needed, and that neither may be replaced by a guess.
+
+**Self-contained.** Everything the method needs to know about an asset is the method's own record in this plugin: the criticality, the CVSS Environmental metrics and the agency scope. `fedramp_20x_vdr` is not changed for this plugin. `stackarmor_vdr` keeps its own record of an asset's security requirements, and nothing here reads it. A type moves to the base when a second method needs it, not before (ruled by the owner, 2026-12-11).
+
+**Stamps, not fields.** Each of the three inputs is a node of its own that points at the asset it describes, so installing the method changes no node or edge that describes the system. Criticality and the Environmental metrics are two stamps with two rationales, because the paper requires that criticality rest on a basis that does not restate the confidentiality, integrity and availability requirements. Kept apart, a reviewer can read both rationales and see whether one fact was counted twice. The plugin does not check that itself.
+
+**The end result lands in the base's shape.** The plugin writes one `vdr_evaluation` of scheme `coalfire` per open exposure, as the base's method contract requires (`req-fedramp-20x-vdr-method`), so deadlines, incident Searches, report documents and any comparison with another method read one shape. Its house format (the stamps, the tables, the score and every intermediate) stays here.
+
+**The tables and the fallback are the provider's to set.** The calibration is the provider's published choice, and the paper expects providers to adjust and publish theirs, so its rows can be changed by whoever the instance lets write them; the grid keeps the history, and every evaluation cites the rows it read. The plugin validates each row's values and does not hold a second copy to compare against. The same holds for the configured fallback level: any of N1 to N5 is accepted, because the choice and its record are the operator's.
+
+**No built-in fallback rating.** The paper assigns N3 when an asset is unclassified or the Environmental score was not computed. N3 is the level for an effect on one agency, and a multi-tenant offering is rarely in that case, so this plugin has no fallback of its own: the level used when an input is missing is a required setting of the run configuration, chosen by the operator and recorded on every evaluation that used it (ruled by the owner, 2026-12-11).
+
+Three states. An input the plugin does not hold is reported as missing, with the configured level and the name of what was missing, and never as the favourable answer. A CVSS vector the plugin cannot score is treated as a missing Environmental score, not as a low one.
+
+What the plugin deliberately does not do: it does not decide which exposures exist or who owns them (the base's reach and exposure collector do); it does not determine whether a vulnerability is likely exploitable or internet reachable, for which the paper gives no rule; it does not classify assets, which is a person's judgment recorded as a stamp; and it does not read or write another method's records.
+
+**Provenance markers.** *Documented:* the whitepaper, read in full on 2026-11-22 (its two tables, its default, its four worked examples and its documentation standard); FIRST's CVSS v3.1 specification, section 7.3, for the Environmental equations the paper cites and does not restate; `fedramp_20x_vdr` v0.5.6 and `stackarmor_vdr` v0.9.4, read on 2026-12-11. *Observed:* a scratch implementation of the v3.1 Environmental equations returned 9.8, 8.0 and 2.7 for the three vectors of `req-coalfire-vdr-examples-3`, the three scores the paper prints for its Example C (run 2026-11-22). *Designed:* everything under Requirements. The paper prints no CVSS vector for any example, so the vectors in the examples are this plugin's choice of inputs that reproduce the paper's scores and bands.
+
+## Goals
+
+| # | Name | Description |
+| --- | --- | --- |
+| 1 | The Paper's Result | An exposure with the paper's inputs gets the paper's effect and N-level, and a reviewer can redo it by hand from the row. |
+| 2 | Nothing Assumed Silently | A missing input is named on the result, and the level it gets is one an operator set. |
+| 3 | Comparable | The end result is the base's evaluation shape, so the method sits beside any other. |
+| 4 | Self-Contained | The plugin holds every record the method reads about an asset, and changes no other plugin. |
+
+## Requirements
+
+| RID | Name | Status | Notes |
+| --- | --- | :---: | --- |
+| req-coalfire-vdr-criticality | [Criticality Stamp](#criticality-stamp) | Proposed | The `coalfire_criticality` node: Low, Moderate or High for an asset, with its basis. |
+| req-coalfire-vdr-environmental-metrics | [Environmental Metrics Stamp](#environmental-metrics-stamp) | Proposed | The `environmental_metrics` node: an asset's CVSS Environmental metrics as a vector fragment, with its rationale. |
+| req-coalfire-vdr-agency-scope | [Agency Scope Stamp](#agency-scope-stamp) | Proposed | The `agency_scope` node: whether one agency or more than one is affected through an asset. |
+| req-coalfire-vdr-resolution | [Stamp Resolution](#stamp-resolution) | Proposed | The three edges from a stamp to a program, host or host group, and which stamp decides an exposure. |
+| req-coalfire-vdr-calibration | [Calibration Table](#calibration-table) | Proposed | The paper's Figure 3 as twelve seeded rows: criticality and severity band to customer effect. |
+| req-coalfire-vdr-effect-levels | [Effect Level Table](#effect-level-table) | Proposed | FedRAMP's table as four seeded rows: customer effect and agency scope to N-level. |
+| req-coalfire-vdr-score | [Environmental Score](#environmental-score) | Proposed | The CVSS 3.0 and 3.1 Environmental score and its severity band, as a pure function. |
+| req-coalfire-vdr-rating | [The Rating](#the-rating) | Proposed | The pure function from the resolved inputs and the tables to the effect and N-level, or to the configured level with the missing input named. |
+| req-coalfire-vdr-eval | [Evaluation Action](#evaluation-action) | Proposed | The `coalfire_eval` CARES action: the method's result for every open exposure as a `vdr_evaluation` of scheme `coalfire`, and its run configuration. |
+| req-coalfire-vdr-search | [The Searches](#the-searches) | Proposed | The `coalfire-pain`, `coalfire-assets` and `coalfire-summary` `module` Search runners. |
+| req-coalfire-vdr-finding | [Exposure Walk-Through](#exposure-walk-through) | Proposed | The `coalfire-finding` `module` Search runner: one exposure as a breakdown and as the ordered steps of its rating. |
+| req-coalfire-vdr-panel-finding | [The Finding Panel](#the-finding-panel) | Proposed | The `coalfire_finding` panel type that shows the breakdown and the steps. |
+| req-coalfire-vdr-examples | [The Paper's Examples](#the-papers-examples) | Proposed | The paper's four worked examples as tests of the rating. |
+| req-coalfire-vdr-nongoals | [v0 Non-Goals](#v0-non-goals) | Proposed | What this version does not build. |
+| req-coalfire-vdr-cvss4 | [CVSS 4.0](#v0-non-goals) | Backlog | Scoring a CVSS 4.0 vector; the paper cites v3.1 only. |
+| req-coalfire-vdr-reduction | [Reduction History](#v0-non-goals) | Backlog | The paper's documentation fields for a rating's reduction history and next planned reduction. |
+| req-coalfire-vdr-exploitability | [LEV And IRV](#v0-non-goals) | Backlog | Setting likely exploitable or internet reachable; waits on a rule from Coalfire. |
+| req-coalfire-vdr-preclassify | [Classification Gate](#v0-non-goals) | Backlog | Reporting or refusing assets that carry findings and no criticality. |
+
+### Criticality Stamp
+----
+RID: `req-coalfire-vdr-criticality`
+
+Status: `Proposed`
+
+The paper's first input is how much the provider's customers depend on an asset: Low, Moderate or High. It is a person's judgment about the asset, made once and revisited, so it is a stamp. It carries the name `coalfire_criticality` because the scale and its meaning are this method's; another method's criticality would be another type.
+
+#### Implementation
+
+Model `tap_plugin/coalfire_vdr/models/coalfire_criticality.py`, entity type `coalfire_vdr__coalfire_criticality`, `NATURAL_KEY = ("source", "stamp_key")`.
+
+| Field | Meaning |
+| --- | --- |
+| `source` | Required. Who made the stamp (a person, a seed, a collector). |
+| `stamp_key` | Required. The source's own name for the stamp, unique within the source. |
+| `level` | Required: `low`, `moderate` or `high`. |
+| `basis` | Required, non-empty text. What the level rests on: mission dependency, customer-facing status or federal data tier, in the assigner's words. |
+| `assigned_by` | Who assigned the level, or `null` when not recorded. |
+| `assigned_at` | When, or `null` when not recorded. |
+
+Display name: the level, then ` criticality: `, then `stamp_key`, cut to the name column.
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-coalfire-vdr-criticality-1 | Keyed By Source | Proposed | Two writes with one `source` and `stamp_key` are one node; the same `stamp_key` from two sources is two nodes. | |
+| req-coalfire-vdr-criticality-2 | Level From Three | Proposed | A `level` outside `low`, `moderate`, `high` is refused. | |
+| req-coalfire-vdr-criticality-3 | Basis Required | Proposed | A stamp with an empty or absent `basis` is refused. | The paper requires a stated basis; whether it overlaps the security requirements is for a reviewer. |
+
+### Environmental Metrics Stamp
+----
+RID: `req-coalfire-vdr-environmental-metrics`
+
+Status: `Proposed`
+
+The paper's second input is the CVSS Environmental score, which needs what the deploying organization knows about the asset: its confidentiality, integrity and availability requirements, and any Base metric that is different on this asset (reachable only locally, for example). CVSS writes those as metrics in a vector, so the stamp stores them that way and the score is computed from the finding's vector with the asset's fragment appended.
+
+#### Implementation
+
+Model `tap_plugin/coalfire_vdr/models/environmental_metrics.py`, entity type `coalfire_vdr__environmental_metrics`, `NATURAL_KEY = ("source", "stamp_key")`.
+
+| Field | Meaning |
+| --- | --- |
+| `source`, `stamp_key` | As on the criticality stamp. Required. |
+| `metrics` | Required. A CVSS 3.x Environmental fragment: one or more of `CR`, `IR`, `AR`, `MAV`, `MAC`, `MPR`, `MUI`, `MS`, `MC`, `MI`, `MA`, each once, written `KEY:VALUE` and joined by `/`, with the values the CVSS v3.1 specification allows for that metric. No prefix and no Base metric. |
+| `rationale` | Required, non-empty text. Why these values hold for this asset. |
+
+A fragment that sets no metric cannot be written: with nothing set, the Environmental score equals the Base score, which the paper names as an error. Display name: `Environmental metrics: `, then `stamp_key`.
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-coalfire-vdr-environmental-metrics-1 | Fragment Validated | Proposed | A `metrics` value with an unknown key, a repeated key, a Base metric, a value the specification does not allow for its key, or no metric at all is refused. | |
+| req-coalfire-vdr-environmental-metrics-2 | Rationale Required | Proposed | A stamp with an empty or absent `rationale` is refused. | |
+| req-coalfire-vdr-environmental-metrics-3 | Keyed By Source | Proposed | As `req-coalfire-vdr-criticality-1`. | |
+
+### Agency Scope Stamp
+----
+RID: `req-coalfire-vdr-agency-scope`
+
+Status: `Proposed`
+
+FedRAMP's table needs to know whether an effect reaches one agency or more than one. The plugin records that per asset, as a stamp, because the grid holds no record of which agencies use which part of an offering.
+
+#### Implementation
+
+Model `tap_plugin/coalfire_vdr/models/agency_scope.py`, entity type `coalfire_vdr__agency_scope`, `NATURAL_KEY = ("source", "stamp_key")`.
+
+| Field | Meaning |
+| --- | --- |
+| `source`, `stamp_key` | As on the criticality stamp. Required. |
+| `scope` | Required: `one` or `more_than_one`. |
+| `rationale` | Required, non-empty text. |
+
+An asset with no such stamp has an unstated scope (`req-coalfire-vdr-rating`); there is no `unstated` value to write.
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-coalfire-vdr-agency-scope-1 | Scope From Two | Proposed | A `scope` outside `one` and `more_than_one` is refused, and so is an empty `rationale`. | |
+| req-coalfire-vdr-agency-scope-2 | Keyed By Source | Proposed | As `req-coalfire-vdr-criticality-1`. | |
+
+### Stamp Resolution
+----
+RID: `req-coalfire-vdr-resolution`
+
+Status: `Proposed`
+
+A stamp describes a program, a host or a host group. An exposure can have a stamped program, sit on a stamped host and belong to stamped groups at once, so one rule decides which stamp is read. It is the order `stackarmor_vdr` uses (ruled by the owner for that plugin, 2026-12-10), written here because this plugin is self-contained. A program is the code that carries the finding, so a stamp on it is the most direct statement about the exposure; a host or a group stamp speaks for everything on it and is read only when the program has none. The order can lower a result: a program stamped Low on a host stamped High resolves to Low. That is intended, and the row names the level the deciding stamp was found at so a reviewer sees it.
+
+#### Implementation
+
+Three edge types, each with all three stamp types as sources and the plain identity:
+
+| Edge | Target |
+| --- | --- |
+| `STAMPS_PROGRAM__coalfire_vdr` | `computing_core__program` |
+| `STAMPS_HOST__coalfire_vdr` | `computing_core__host` |
+| `STAMPS_HOST_GROUP__coalfire_vdr` | `computing_core__host_group` |
+
+`tap_plugin/coalfire_vdr/resolution.py` resolves each of the three inputs separately for a reach row of the base (`reach_rows`), taking the first level that holds a stamp of that kind:
+
+1. **Program.** A program involved in the row (its owner, or a program its container runs).
+2. **Host.** The row's host.
+3. **Group.** A host group the host is a member of (`MEMBER_OF_HOST_GROUP`).
+4. **None.** The input is missing.
+
+When one level holds several stamps of a kind, the one that rates higher decides: the higher criticality, `more_than_one` over `one`, and for Environmental metrics the fragment that gives the higher Environmental score for this finding. A lower level never raises or lowers a higher one. The function returns, per input, the deciding stamp's id and the level it was found at.
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-coalfire-vdr-resolution-1 | Program, Then Host, Then Group | Proposed | With a stamp of one kind on the row's program, host and group, the program's decides; without the program's, the host's; without both, the group's. A program stamped `low` on a host stamped `high` resolves to `low`, found at `program`. | The lowering case is a test. |
+| req-coalfire-vdr-resolution-2 | Inputs Resolve Apart | Proposed | A criticality on the program and Environmental metrics on the host both apply to one row. | |
+| req-coalfire-vdr-resolution-3 | Stricter Within A Level | Proposed | Two stamps of one kind at one level resolve to the higher-rating one, by the three rules above. | |
+| req-coalfire-vdr-resolution-4 | Missing Is Returned | Proposed | A row with no stamp of a kind at any level returns that input as missing, not as a default value. | |
+| req-coalfire-vdr-resolution-5 | Edge Targets | Proposed | Each edge refuses a source that is not one of the three stamp types and a target of another type. | |
+
+### Calibration Table
+----
+RID: `req-coalfire-vdr-calibration`
+
+Status: `Proposed`
+
+The paper's Figure 3 turns a criticality and a severity band into a customer effect. The paper asks providers to publish their calibration, so the table is data on the grid that a provider can read and change, with history, and the method reads it from there.
+
+#### Implementation
+
+Model `tap_plugin/coalfire_vdr/models/calibration_cell.py`, entity type `coalfire_vdr__calibration_cell`, `NATURAL_KEY = ("criticality", "severity_band")`, with the field `effect` (`minimal`, `narrow`, `disruptive` or `debilitating`). `grift/calibration.grift.json` seeds the paper's twelve cells:
+
+| Criticality | Low (0.1–3.9) | Medium (4.0–6.9) | High (7.0–8.9) | Critical (9.0–10.0) |
+| --- | --- | --- | --- | --- |
+| High | Narrow | Disruptive | Disruptive | Debilitating |
+| Moderate | Minimal | Narrow | Disruptive | Disruptive |
+| Low | Minimal | Minimal | Narrow | Narrow |
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-coalfire-vdr-calibration-1 | Twelve Cells | Proposed | The bundle holds exactly the twelve cells above. | Compared with the paper's Figure 3. |
+| req-coalfire-vdr-calibration-2 | Values Closed | Proposed | A cell with a criticality, band or effect outside the lists is refused. | |
+| req-coalfire-vdr-calibration-3 | Read From The Grid | Proposed | The rating reads the cells from the grid; no cell value is a constant in code. A missing cell fails the run and names the cell. | |
+
+### Effect Level Table
+----
+RID: `req-coalfire-vdr-effect-levels`
+
+Status: `Proposed`
+
+FedRAMP's rule VER-EVA-EPA gives the N-level for a customer effect and an agency scope. The paper reproduces it as Figure 2. It is rule text and not Coalfire's choice, and it is here only because this plugin is self-contained.
+
+#### Implementation
+
+Model `tap_plugin/coalfire_vdr/models/effect_level.py`, entity type `coalfire_vdr__effect_level`, `NATURAL_KEY = ("effect",)`, with the fields `level_one_agency` and `level_more_than_one` (each one of the base's levels `N1` to `N5`). `grift/effect-levels.grift.json` seeds four rows:
+
+| Effect | One agency | More than one |
+| --- | --- | --- |
+| Minimal | N1 | N1 |
+| Narrow | N2 | N2 |
+| Disruptive | N3 | N4 |
+| Debilitating | N4 | N5 |
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-coalfire-vdr-effect-levels-1 | Four Rows | Proposed | The bundle holds exactly the four rows above. | Compared with the paper's Figure 2. |
+| req-coalfire-vdr-effect-levels-2 | Levels Are The Base's | Proposed | A row whose level is not one of the base's `LEVELS` is refused. | |
+
+### Environmental Score
+----
+RID: `req-coalfire-vdr-score`
+
+Status: `Proposed`
+
+The Environmental score is the published CVSS arithmetic, not Coalfire's. The paper says to use it and never the Base score.
+
+#### Implementation
+
+`tap_plugin/coalfire_vdr/cvss.py`, pure Python with no Django import. `environmental_score(vector, version, fragment)` takes a finding's CVSS 3.0 or 3.1 vector and a stamp's fragment and returns the Base score, the Environmental score, the full Environmental vector and the severity band (`low` 0.1–3.9, `medium` 4.0–6.9, `high` 7.0–8.9, `critical` 9.0–10.0), by the equations of section 7.3 of the specification for that version, including its Roundup. A metric the fragment does not set takes the vector's Base value, and an unset requirement is Medium, as the specification says. It raises `Unscorable`, with a reason, for an absent vector, a version other than 3.0 or 3.1, or a vector that does not parse. An Environmental score of 0.0 is below the paper's lowest band; it is returned with the band `low`, a local choice that Coalfire has been asked about.
+
+The module is marked for a later move to `compliance_core`, which owns the vulnerability record and has no CVSS arithmetic today.
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-coalfire-vdr-score-1 | The Specification's Examples | Proposed | The function returns the specification's published scores for a set of v3.1 vectors that covers scope changed and unchanged and every metric value. | Vectors and scores taken from FIRST's v3.1 examples, cited in the test. |
+| req-coalfire-vdr-score-6 | Version 3.0 On Its Own Equations | Proposed | For v3.0 vectors the function uses the v3.0 specification's equations where they differ from v3.1 (the changed-scope modified impact and the rounding), and returns FIRST's published v3.0 scores for vectors that exercise each difference. | Not verified at the time of writing; the test cites FIRST's v3.0 document. Raised in review of PR# 5. |
+| req-coalfire-vdr-score-2 | Unset Takes Base | Proposed | With a fragment setting only `CR`, every modified metric equals its Base metric. | |
+| req-coalfire-vdr-score-3 | Unscorable Is Raised | Proposed | An absent vector, a 4.0 vector and a malformed vector each raise `Unscorable` and return no score. | |
+| req-coalfire-vdr-score-4 | Bands | Proposed | 0.0 and 3.9 are `low`, 4.0 and 6.9 `medium`, 7.0 and 8.9 `high`, 9.0 and 10.0 `critical`. | The 0.0 case is the local choice above. |
+| req-coalfire-vdr-score-5 | No Django | Proposed | The module imports nothing from Django or the grid. | |
+
+### The Rating
+----
+RID: `req-coalfire-vdr-rating`
+
+Status: `Proposed`
+
+One function holds the method, so the action and every Search give the same answer for the same inputs.
+
+#### Implementation
+
+`tap_plugin/coalfire_vdr/rating.py`, pure. `rate(...)` takes the resolved criticality, the result of the Environmental score or its `Unscorable` reason, the resolved agency scope, the two tables and the run configuration's settings, and returns a record with every intermediate: criticality, Base and Environmental score, vector, band, effect, scope, N-level, and what was missing.
+
+1. If the criticality is missing, or the Environmental score could not be computed (no Environmental metrics stamp, or `Unscorable`), the N-level is the configured `default_n_rating` and the record lists each missing input by name: `criticality`, `environmental_metrics`, `cvss_vector`. No effect is returned.
+2. Otherwise the effect is the calibration cell for the criticality and the band, and the N-level is the effect row's level for the agency scope.
+3. When the agency scope is unstated, the record says so and the scope used comes from the run configuration (`req-coalfire-vdr-eval-9`).
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-coalfire-vdr-rating-1 | The Two Tables | Proposed | For every criticality, band and scope the N-level is the one the two tables give. | The twenty-four combinations, generated from the seeded tables. |
+| req-coalfire-vdr-rating-2 | Missing Uses The Setting | Proposed | With the criticality missing, the Environmental metrics missing or the vector unscorable, the N-level equals `default_n_rating` for each value of that setting, and the record names every missing input. | |
+| req-coalfire-vdr-rating-3 | No Built-In Level | Proposed | The module holds no N-level constant, and `rate` called without `default_n_rating` raises. | Ruled by the owner, 2026-12-11. |
+| req-coalfire-vdr-rating-4 | Base Score Never Rates | Proposed | With no Environmental metrics stamp, the Base score appears in the record and is not used to pick an effect. | The paper's first pitfall. |
+| req-coalfire-vdr-rating-5 | Pure | Proposed | The module imports nothing from Django or the grid. | |
+
+### Evaluation Action
+----
+RID: `req-coalfire-vdr-eval`
+
+Status: `Proposed`
+
+The method's result has to be where every other method's is. The step that computes it reads the grid, applies the method and writes the result back, which is an action (`req-tap-cares-action-shape`); the owner ruled it an action and not a collector on 2026-12-11.
+
+#### Implementation
+
+`tap_plugin/coalfire_vdr/actions/coalfire_eval.py` holds `CoalfireEvalAction`, registered at `ready()` with `register_action("coalfire_eval", CoalfireEvalAction, scope="coalfire_vdr", ...)`. `ready()` also calls the base's `register_method(scheme="coalfire", evaluator="coalfire_vdr", collector=("coalfire_vdr", "coalfire_eval"), accepts_evidence=False, documented_defaults=...)`; the base stores that pair as the scheme's writer and does not look it up among collectors (read in `fedramp_20x_vdr` v0.5.6, `methods.py`).
+
+**Declarations.** `SECRETS = NO_SECRETS`; `SELF_TEST = NO_SELF_TEST`; `OVERLAP_WITHIN_CONFIGURATION = False`; it makes no outbound call and writes no file. `CONFIG_SCHEMA` (version 1, `additionalProperties: false`) has exactly the two required settings of `-8` and `-9`, and the documented defaults registered with the base are their two names, `default_n_rating` and `unstated_agency_scope`. `DEADLINE` and `OVERLAP_ACROSS_CONFIGURATIONS` are open (`-10`).
+
+**One run.** It declares one scope, reads the open exposures (`open_exposure_rows`), the vulnerability facts of their findings, the stamps and the two tables, and rates each exposure with `rate`. For each open exposure it writes one `vdr_evaluation` under the exposure's key and scheme `coalfire`, with the dimension `vdr.scheme: coalfire` on the node and its `EVALUATES_EXPOSURE` edge:
+
+| Field | Value |
+| --- | --- |
+| `pain` | The N-level. |
+| `likely_exploitable`, `internet_reachable` | Not written (null): the method has no rule for either, and the base reads null as the worst case. |
+| `evaluator` | `coalfire_vdr`. |
+| `evaluated_at` | The run's time. |
+| `rationale` | One short paragraph with every intermediate of the record, the stamps' sources and levels, and what was missing. |
+| `method_defaults` | For `pain`, the name of each documented default the value rests on; absent when none. |
+| `run_configuration_id`, `run_configuration_version` | The configuration the run used. |
+
+It draws one `CITES_INPUT` edge with `factors: ["pain"]` to each record the level was computed from: the deciding criticality, Environmental metrics and agency scope stamps, the vulnerability, the calibration cell and the effect row. The evaluation is a persistent node; it is re-sent only when a field or a cited input differs from what the grid holds, so a second run over an unchanged grid writes nothing. Evaluations of closed exposures are left as they are.
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-coalfire-vdr-eval-1 | One Per Open Exposure | Proposed | After one run every open exposure has exactly one evaluation of scheme `coalfire` with `EVALUATES_EXPOSURE`, `evaluator` and `evaluated_at`, and a run writes no evaluation for an exposure that is closed. An evaluation written while its exposure was open stays as it was when the exposure closes; the base's Searches read open exposures only. | |
+| req-coalfire-vdr-eval-2 | The Level Counts | Proposed | The base's `backed_factors(..., scheme="coalfire")` returns the written `pain` for a rated exposure and for one that used the configured level. | A rated level is backed by `CITES_INPUT`, a configured one by `method_defaults`. |
+| req-coalfire-vdr-eval-3 | Inputs Cited | Proposed | A rated evaluation has a `CITES_INPUT` edge to each of the six records above and to nothing else; one that used the configured level cites only the inputs it did have. | |
+| req-coalfire-vdr-eval-4 | Other Factors Null | Proposed | No evaluation of scheme `coalfire` has `likely_exploitable` or `internet_reachable` set. | |
+| req-coalfire-vdr-eval-5 | Safe To Run Again | Proposed | A second run over an unchanged grid submits no batch; changing one stamp re-sends only the evaluations it decides. | |
+| req-coalfire-vdr-eval-6 | Other Schemes Untouched | Proposed | A run reads and writes no evaluation of another scheme. | |
+| req-coalfire-vdr-eval-7 | Registered Once | Proposed | The scheme `coalfire` is registered with `accepts_evidence=False`, and the base's `vdr-method-inputs-check` reports nothing for the action's output. | |
+| req-coalfire-vdr-eval-8 | The Default Level Is A Required Setting | Proposed | `CONFIG_SCHEMA` requires `default_n_rating`, one of `N1` to `N5`, with no schema default; a configuration without it is refused at save, and the value is recorded on every evaluation that used it. | Ruled by the owner, 2026-12-11: one setting covers any missing input, and the evaluation records which input was missing. |
+| req-coalfire-vdr-eval-9 | Unstated Agency Scope Is A Required Setting | Proposed | `CONFIG_SCHEMA` requires `unstated_agency_scope`, `one` or `more_than_one`, with no schema default; it is the scope used when an asset has no agency scope stamp, and an evaluation that used it names it in `method_defaults`. | Ruled by the owner, 2026-12-11: nothing is hard-coded. A built-in "one agency" would understate a multi-tenant offering. |
+| req-coalfire-vdr-eval-10 | Deadline And More Than One Configuration | Proposed | Open with the owner: the run deadline, set from a measured run; and what happens when the instance holds more than one `coalfire_eval` configuration. An exposure has one evaluation per scheme, so two configurations with different settings would overwrite each other's results and the last run would decide deadlines and reports. Proposed: `OVERLAP_ACROSS_CONFIGURATIONS = False`, and a run fails, naming the configurations, when more than one exists. | The repository's rule is that a limit is sized from measurement and approved. The configuration point was raised in review of PR# 5. |
+
+### The Searches
+----
+RID: `req-coalfire-vdr-search`
+
+Status: `Proposed`
+
+A page shows the method's rows with every intermediate, computed when the page loads, so a reader sees how each level was reached and not only the stored level.
+
+#### Implementation
+
+Three `module` Search runners in `tap_plugin/coalfire_vdr/searches/pain.py`, registered in the manifest. They read through `tap_grid.gryphon.read_scope` with the caller's `db_alias`, share one computation with the action (`resolution`, `cvss`, `rating`), and store nothing. Each takes `configuration_id`, required: the `coalfire_eval` run configuration whose settings it rates with, so a page never shows a level the action would not write. `coalfire-pain` also takes `fedramp_class`, required, with no default (the paper assumes Class C; the instance's Search node says so).
+
+| Runner | Returns |
+| --- | --- |
+| `coalfire-pain` | One row per open exposure: finding, vulnerability, component, owner, host and container; the record of `rate`; the stored evaluation's `pain` and `evaluated_at` for scheme `coalfire`, or null when none exists, and `stored_differs`, true when the stored level is not the level just computed; each deciding stamp's source and the level it was found at; the deadline hours for the class and the level, from the base's `deadline_hours`. Optional `entity_id` limits it to one finding. |
+| `coalfire-assets` | One row per stamped program, host or host group: its criticality and basis, its Environmental metrics and rationale, its agency scope, and which are missing. |
+| `coalfire-summary` | Counts of the `coalfire-pain` rows by N-level, by effect and by missing input, as `view` values for charts and cards. |
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-coalfire-vdr-search-1 | Same Answer As The Action | Proposed | Straight after a run, for every open exposure, the `pain` of the `coalfire-pain` row equals the `pain` the action wrote under the same configuration, and `stored_differs` is false. | |
+| req-coalfire-vdr-search-7 | A Stale Result Is Flagged | Proposed | After a deciding stamp, a table row or the configuration changes and before the action runs again, the row shows the newly computed level, the stored level and `stored_differs` true; an exposure with no stored evaluation shows null and true. | The Searches compute on read and the stored evaluation is what deadlines and reports use, so a row never shows one without the other. Raised in review of PR# 5. |
+| req-coalfire-vdr-search-2 | Both Scores Shown | Proposed | Every row carries the Base score and, when computed, the Environmental score and its vector. | |
+| req-coalfire-vdr-search-3 | Missing Is Named | Proposed | A row rated with the configured level names each missing input and the level's setting. | |
+| req-coalfire-vdr-search-4 | Required Inputs | Proposed | A run without `configuration_id`, or `coalfire-pain` without `fedramp_class`, is refused with the input named. | |
+| req-coalfire-vdr-search-5 | Stores Nothing | Proposed | No runner writes a node or an edge. | |
+| req-coalfire-vdr-search-6 | Summary Adds Up | Proposed | Each `coalfire-summary` view's counts sum to the number of `coalfire-pain` rows. | |
+
+### Exposure Walk-Through
+----
+RID: `req-coalfire-vdr-finding`
+
+Status: `Proposed`
+
+One exposure, explained from the finding to its level, for a page opened from a row of the findings table.
+
+#### Implementation
+
+`module` Search runner `coalfire-finding` in `tap_plugin/coalfire_vdr/searches/finding.py`. Inputs: `finding_id`, `component_id`, `owner_id`, optional `container_id`, and `configuration_id` and `fedramp_class` as above. It returns the row's `breakdown` (the record of `rate`, one named field each) and its `steps`, in order: the vulnerability and its Base vector; the Environmental metrics stamp and its rationale; the Environmental score and band; the criticality and its basis; the calibration cell; the agency scope; the effect row; the N-level; the deadline. A step whose input is missing says so and names the setting that supplied the level. `tap_plugin/coalfire_vdr/walkthrough.py` builds the steps from the same record the other runners use.
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-coalfire-vdr-finding-1 | One Exposure | Proposed | The runner returns exactly the row that `coalfire-pain` returns for the same finding, component and owner. | |
+| req-coalfire-vdr-finding-2 | Steps In Order | Proposed | A rated exposure returns the nine steps above in that order, each with its inputs and its result. | |
+| req-coalfire-vdr-finding-3 | Missing Steps Say So | Proposed | An exposure rated with the configured level returns the steps it could take and, for each missing input, a step that names it. | |
+
+### The Finding Panel
+----
+RID: `req-coalfire-vdr-panel-finding`
+
+Status: `Proposed`
+
+The walk-through needs a panel that lays out a breakdown and a list of steps. No panel of that shape exists outside another method's plugin, and this plugin is self-contained, so it ships its own.
+
+#### Implementation
+
+Panel type `coalfire_finding` (`tap_plugin/coalfire_vdr/panels/finding.py`, template `templates/coalfire_vdr/panels/finding.html`), linked to a `coalfire-finding` Search by `USES_SEARCH`. Config `part`: `breakdown` shows one field to a line, each value linked to its step; `walkthrough` shows the steps, a description beside its values, each expandable. All text from the grid is escaped; the panel accepts no HTML from config or data. It is themed from the palette tokens and computes nothing.
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-coalfire-vdr-panel-finding-1 | Two Parts | Proposed | With `part` `breakdown` the panel renders the breakdown fields, with `walkthrough` the steps; another value is refused at save. | |
+| req-coalfire-vdr-panel-finding-2 | Escaped | Proposed | A stamp rationale containing markup is rendered as text. | |
+| req-coalfire-vdr-panel-finding-3 | Computes Nothing | Proposed | Every value shown is a field of the linked Search's result. | |
+
+### The Paper's Examples
+----
+RID: `req-coalfire-vdr-examples`
+
+Status: `Proposed`
+
+The paper works four examples. They are the acceptance test of the method. The paper prints bands and scores and no vectors, so the vectors below are chosen to give the paper's numbers.
+
+#### Implementation
+
+`tap_plugin/coalfire_vdr/tests/test_paper_examples.py` runs each example through `rate`, with the seeded tables and that example's own settings: `default_n_rating` and `unstated_agency_scope` are inputs of each case, as the paper's inputs are.
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-coalfire-vdr-examples-1 | Example A | Proposed | Criticality High, an Environmental score in the High band, more than one agency: effect Disruptive, N4. | |
+| req-coalfire-vdr-examples-2 | Example B | Proposed | An unclassified asset: the configured level, with `criticality` named as missing. With `default_n_rating` `N3` the result is the paper's N3. | Ruled by the owner, 2026-12-11: each example is tested with its own configuration, so this one runs with `N3`. |
+| req-coalfire-vdr-examples-3 | Example C | Proposed | Criticality Low. `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` scores 9.8; with `CR:L/IR:L/AR:L`, 8.0; with `MAV:L/MPR:H/MC:L/MI:L/MA:L` added, 2.7, band Low: effect Minimal, N1. | The three scores are the paper's. |
+| req-coalfire-vdr-examples-4 | Example D | Proposed | Criticality Moderate, band Medium: effect Narrow, N2. Reclassified High with more than one agency: effect Disruptive, N4. | |
+
+### v0 Non-Goals
+----
+RID: `req-coalfire-vdr-nongoals`
+
+Status: `Proposed`
+
+This version does not: score CVSS 4.0 vectors, which are rated with the configured level (`req-coalfire-vdr-cvss4`); keep the paper's reduction history or next planned reduction beyond what the grid's history of an evaluation already records (`req-coalfire-vdr-reduction`); set likely exploitable or internet reachable (`req-coalfire-vdr-exploitability`); report or refuse unclassified assets beyond naming them in the rows (`req-coalfire-vdr-preclassify`); check that a criticality's basis does not restate the security requirements; ship pages or sample data, which belong to the product that installs the plugin; or change `fedramp_20x_vdr`, `stackarmor_vdr` or any other plugin.
+
+## Model catalog
+
+| Model | Entity type | Category | Rationale |
+| --- | --- | --- | --- |
+| Coalfire Criticality | `coalfire_vdr__coalfire_criticality` | Evaluation input | The method's judgment of how much customers depend on an asset, on the method's own scale, kept apart from the asset. |
+| Environmental Metrics | `coalfire_vdr__environmental_metrics` | Evaluation input | What the provider knows about an asset that CVSS needs, in CVSS's own notation. |
+| Agency Scope | `coalfire_vdr__agency_scope` | Evaluation input | Whether one agency or more is affected through an asset. |
+| Calibration Cell | `coalfire_vdr__calibration_cell` | Reference | One cell of the paper's calibration, readable and changeable with history. |
+| Effect Level | `coalfire_vdr__effect_level` | Reference | One row of FedRAMP's effect-to-level table. |
+
+## Edge types
+
+| Edge | From → To | Properties | Rationale |
+| --- | --- | --- | --- |
+| `STAMPS_PROGRAM__coalfire_vdr` | any of the three stamps → `computing_core__program` | none | The stamp points at the thing it describes. |
+| `STAMPS_HOST__coalfire_vdr` | any of the three stamps → `computing_core__host` | none | A host with no program the grid names can still be stamped. |
+| `STAMPS_HOST_GROUP__coalfire_vdr` | any of the three stamps → `computing_core__host_group` | none | One stamp covers every member host, including ones added later. |
+
+## Reference data
+
+| Document | Contents | Seeded by |
+| --- | --- | --- |
+| `grift/calibration.grift.json` | The twelve calibration cells of `req-coalfire-vdr-calibration-1`. | The plugin. |
+| `grift/effect-levels.grift.json` | The four effect rows of `req-coalfire-vdr-effect-levels-1`. | The plugin. |
+
+Stamps and the action's run configuration are the instance's. The plugin writes, through the action, evaluations of scheme `coalfire` into `fedramp_20x_vdr` with their `EVALUATES_EXPOSURE` and `CITES_INPUT` edges; those types are the base's.
