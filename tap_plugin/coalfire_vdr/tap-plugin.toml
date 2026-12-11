@@ -1,11 +1,11 @@
 manifest_version = "0"
 plugin_version = "0.1.0" # x-release-please-version
-requires_tap = ">=0.7.1"  # the fleet floor (tap#1760), and the floor of fedramp_20x_vdr 0.5.6
+requires_tap = ">=0.7.1"  # the fleet floor (tap#1760), and the floor of fedramp_20x_vdr 0.5.7
 slug = "coalfire_vdr"
 name = "TAP Coalfire VDR"
 description = "The Coalfire PAIN rating method for FedRAMP VDR: a finding's N-level from its asset's criticality, its CVSS Environmental score and the agencies affected."
 depends_on = [
-    { slug = "fedramp_20x_vdr", min_version = "0.5.6", note = "import dependency: the method writes its end result as fedramp_20x_vdr evaluations of scheme coalfire and reads the open exposures, the finding reach, the PAIN levels and the timeframe rows. Floor v0.5.6: exposures with host owners, register_method with documented_defaults, CITES_INPUT, and the method_defaults and run-configuration columns." },
+    { slug = "fedramp_20x_vdr", min_version = "0.5.7", note = "import dependency: the method writes its end result as fedramp_20x_vdr evaluations of scheme coalfire and reads the open exposures, the finding reach, the PAIN levels and the timeframe rows. Floor v0.5.7, the first release that accepts computing_core 0.14: exposures with host owners, register_method with documented_defaults, CITES_INPUT, and the method_defaults and run-configuration columns." },
     { slug = "computing_core", min_version = "0.13.2", note = "vocabulary dependency: a stamp points at a computing_core program, host or host group. Floor v0.13.2: host_group and MEMBER_OF_HOST_GROUP." },
     { slug = "compliance_core", min_version = "0.9.4", note = "import dependency: the method reads vulnerability facts (the CVSS vector and its version) from compliance_core vulnerability nodes. Floor v0.9.4: the floor of the base." },
 ]
@@ -17,4 +17,4 @@ status = "compatible"
 [[boot.records]]
 name = "ci"
 description = "RESERVED NAME (req-boot-bootstrap-ci-record): the stack this plugin's own tests run in — depends_on closure + self, offline, credential-free. The consumer flips self to editable."
-sha256 = "aab87fdb36cf74ba9644906d62bc63117cd4a533d7f283c2898a7db7a2b8d18c"
+sha256 = "74e2b7f74e102b58279e8fe81d949c6f40da6966c7d0468735ec346c33e4a1c9"

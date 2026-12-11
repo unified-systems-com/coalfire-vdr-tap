@@ -7,11 +7,11 @@ name = "coalfire-vdr-tap"
 description = "TAP Coalfire VDR plugin — the Coalfire PAIN rating method for FedRAMP VDR."
 requires-python = ">=3.14"
 dynamic = ["version"]
-# Floors: fedramp_20x_vdr 0.5.6 (exposures with host owners, register_method with documented_defaults, CITES_INPUT,
+# Floors: fedramp_20x_vdr 0.5.7 (the first release that accepts computing_core 0.14; exposures with host owners, register_method with documented_defaults, CITES_INPUT,
 # the method_defaults and run-configuration columns), computing_core 0.13.2 (host_group and MEMBER_OF_HOST_GROUP, the
 # target of a host-group stamp) and compliance_core 0.9.4 (the floor of the base).
 dependencies = [
-    "fedramp-20x-vdr-tap>=0.5.6,<0.6",
+    "fedramp-20x-vdr-tap>=0.5.7,<0.6",
     "computing-core-tap>=0.13.2,<0.15",
     "compliance-core-tap>=0.9.4,<0.10",
 ]
