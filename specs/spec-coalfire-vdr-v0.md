@@ -56,13 +56,13 @@ What the plugin deliberately does not do: it does not decide which exposures exi
 | req-coalfire-vdr-resolution | [Stamp Resolution](#stamp-resolution) | Proposed | The three edges from a stamp to a program, host or host group, and which stamp decides an exposure. |
 | req-coalfire-vdr-calibration | [Calibration Table](#calibration-table) | Proposed | The paper's Figure 3 as twelve seeded rows: criticality and severity band to customer effect. |
 | req-coalfire-vdr-effect-levels | [Effect Level Table](#effect-level-table) | Proposed | FedRAMP's table as four seeded rows: customer effect and agency scope to N-level. |
-| req-coalfire-vdr-score | [Environmental Score](#environmental-score) | Proposed | The CVSS 3.0 and 3.1 Environmental score and its severity band, as a pure function. |
-| req-coalfire-vdr-rating | [The Rating](#the-rating) | Proposed | The pure function from the resolved inputs and the tables to the effect and N-level, or to the configured level with the missing input named. |
+| req-coalfire-vdr-score | [Environmental Score](#environmental-score) | Implemented | The CVSS 3.0 and 3.1 Environmental score and its severity band, as a pure function. |
+| req-coalfire-vdr-rating | [The Rating](#the-rating) | In Development | The pure function from the resolved inputs and the tables to the effect and N-level, or to the configured level with the missing input named. |
 | req-coalfire-vdr-eval | [Evaluation Action](#evaluation-action) | Proposed | The `coalfire_eval` CARES action: the method's result for every open exposure as a `vdr_evaluation` of scheme `coalfire`, and its run configuration. |
 | req-coalfire-vdr-search | [The Searches](#the-searches) | Proposed | The `coalfire-pain`, `coalfire-assets` and `coalfire-summary` `module` Search runners. |
 | req-coalfire-vdr-finding | [Exposure Walk-Through](#exposure-walk-through) | Proposed | The `coalfire-finding` `module` Search runner: one exposure as a breakdown and as the ordered steps of its rating. |
 | req-coalfire-vdr-panel-finding | [The Finding Panel](#the-finding-panel) | Proposed | The `coalfire_finding` panel type that shows the breakdown and the steps. |
-| req-coalfire-vdr-examples | [The Paper's Examples](#the-papers-examples) | Proposed | The paper's four worked examples as tests of the rating. |
+| req-coalfire-vdr-examples | [The Paper's Examples](#the-papers-examples) | In Development | The paper's four worked examples as tests of the rating. |
 | req-coalfire-vdr-nongoals | [v0 Non-Goals](#v0-non-goals) | Proposed | What this version does not build. |
 | req-coalfire-vdr-cvss4 | [CVSS 4.0](#v0-non-goals) | Backlog | Scoring a CVSS 4.0 vector; the paper cites v3.1 only. |
 | req-coalfire-vdr-reduction | [Reduction History](#v0-non-goals) | Backlog | The paper's documentation fields for a rating's reduction history and next planned reduction. |
@@ -248,13 +248,13 @@ Model `tap_plugin/coalfire_vdr/models/effect_level.py`, entity type `coalfire_vd
 ----
 RID: `req-coalfire-vdr-score`
 
-Status: `Proposed`
+Status: `Implemented`
 
 The Environmental score is the published CVSS arithmetic, not Coalfire's. The paper says to use it and never the Base score.
 
 #### Implementation
 
-`tap_plugin/coalfire_vdr/cvss.py`, pure Python with no Django import. `environmental_score(vector, version, fragment)` takes a finding's CVSS 3.0 or 3.1 vector and a stamp's fragment and returns the Base score, the Environmental score, the full Environmental vector and the severity band (`low` 0.1–3.9, `medium` 4.0–6.9, `high` 7.0–8.9, `critical` 9.0–10.0), by the equations of section 7.3 of the specification for that version, including its Roundup. A metric the fragment does not set takes the vector's Base value, and an unset requirement is Medium, as the specification says. It raises `Unscorable`, with a reason, for an absent vector, a version other than 3.0 or 3.1, or a vector that does not parse. An Environmental score of 0.0 is below the paper's lowest band; it is returned with the band `low`, a local choice that Coalfire has been asked about.
+`tap_plugin/coalfire_vdr/cvss.py`, pure Python with no Django import. `environmental_score(vector, version, fragment)` takes a finding's CVSS 3.0 or 3.1 vector and a stamp's fragment and returns the Base score, the Environmental score, the full Environmental vector and the severity band, and `parse_fragment` reads and validates a stamp's fragment for the model of `req-coalfire-vdr-environmental-metrics`. The function returns (`low` 0.1–3.9, `medium` 4.0–6.9, `high` 7.0–8.9, `critical` 9.0–10.0), by the equations of section 7.3 of the specification for that version, including its Roundup. A metric the fragment does not set takes the vector's Base value, and an unset requirement is Medium, as the specification says. It raises `Unscorable`, with a reason, for an absent vector, a version other than 3.0 or 3.1, or a vector that does not parse. An Environmental score of 0.0 is below the paper's lowest band; it is returned with the band `low`, a local choice that Coalfire has been asked about.
 
 The module is marked for a later move to `compliance_core`, which owns the vulnerability record and has no CVSS arithmetic today.
 
@@ -262,18 +262,18 @@ The module is marked for a later move to `compliance_core`, which owns the vulne
 
 | ACID | Title | Status | Description | Notes |
 | --- | --- | :---: | --- | --- |
-| req-coalfire-vdr-score-1 | The Specification's Examples | Proposed | The function returns the specification's published scores for a set of v3.1 vectors that covers scope changed and unchanged and every metric value. | Vectors and scores taken from FIRST's v3.1 examples, cited in the test. |
-| req-coalfire-vdr-score-6 | Version 3.0 On Its Own Equations | Proposed | For v3.0 vectors the function uses the v3.0 specification's equations where they differ from v3.1 (the changed-scope modified impact and the rounding), and returns FIRST's published v3.0 scores for vectors that exercise each difference. | Not verified at the time of writing; the test cites FIRST's v3.0 document. Raised in review of PR# 5. |
-| req-coalfire-vdr-score-2 | Unset Takes Base | Proposed | With a fragment setting only `CR`, every modified metric equals its Base metric. | |
-| req-coalfire-vdr-score-3 | Unscorable Is Raised | Proposed | An absent vector, a 4.0 vector and a malformed vector each raise `Unscorable` and return no score. | |
-| req-coalfire-vdr-score-4 | Bands | Proposed | 0.0 and 3.9 are `low`, 4.0 and 6.9 `medium`, 7.0 and 8.9 `high`, 9.0 and 10.0 `critical`. | The 0.0 case is the local choice above. |
-| req-coalfire-vdr-score-5 | No Django | Proposed | The module imports nothing from Django or the grid. | |
+| req-coalfire-vdr-score-1 | The Specification's Examples | Implemented | The Base score the function returns equals the published score for a set of v3.1 vectors that covers scope changed and unchanged and every Base metric value; with every requirement Medium and nothing modified, the unchanged-scope Environmental score equals it; and the paper's Example C scores (9.8, 8.0, 2.7) are reproduced. | Seven vectors and scores are from FIRST's v3.1 examples document, three more complete the metric values. FIRST publishes no Environmental example scores, so the Environmental path is held by the identity and by the paper's numbers. |
+| req-coalfire-vdr-score-6 | Version 3.0 On Its Own Equations | Implemented | For v3.0 vectors the function uses the v3.0 specification's equations where they differ from v3.1: the changed-scope modified impact and Roundup. A test works the expected score from each specification's printed equation, outside the module, for a changed-scope vector at Medium and at Low requirements, and shows the two Roundups differ on 4.000002. | The two differences are read from the two specifications. No published v3.0 Environmental score exists to compare with. Raised in review of PR# 5. |
+| req-coalfire-vdr-score-2 | Unset Takes Base | Implemented | With a fragment setting only `CR`, every modified metric equals its Base metric. | |
+| req-coalfire-vdr-score-3 | Unscorable Is Raised | Implemented | An absent vector, a 4.0 vector and a malformed vector each raise `Unscorable` and return no score. | |
+| req-coalfire-vdr-score-4 | Bands | Implemented | 0.0 and 3.9 are `low`, 4.0 and 6.9 `medium`, 7.0 and 8.9 `high`, 9.0 and 10.0 `critical`. | The 0.0 case is the local choice above. |
+| req-coalfire-vdr-score-5 | No Django | Implemented | The module imports nothing from Django or the grid. | |
 
 ### The Rating
 ----
 RID: `req-coalfire-vdr-rating`
 
-Status: `Proposed`
+Status: `In Development`
 
 One function holds the method, so the action and every Search give the same answer for the same inputs.
 
@@ -289,11 +289,11 @@ One function holds the method, so the action and every Search give the same answ
 
 | ACID | Title | Status | Description | Notes |
 | --- | --- | :---: | --- | --- |
-| req-coalfire-vdr-rating-1 | The Two Tables | Proposed | For every criticality, band and scope the N-level is the one the two tables give. | The twenty-four combinations, generated from the seeded tables. |
-| req-coalfire-vdr-rating-2 | Missing Uses The Setting | Proposed | With the criticality missing, the Environmental metrics missing or the vector unscorable, the N-level equals `default_n_rating` for each value of that setting, and the record names every missing input. | |
-| req-coalfire-vdr-rating-3 | No Built-In Level | Proposed | The module holds no N-level constant, and `rate` called without `default_n_rating` raises. | Ruled by the owner, 2026-12-11. |
-| req-coalfire-vdr-rating-4 | Base Score Never Rates | Proposed | With no Environmental metrics stamp, the Base score appears in the record and is not used to pick an effect. | The paper's first pitfall. |
-| req-coalfire-vdr-rating-5 | Pure | Proposed | The module imports nothing from Django or the grid. | |
+| req-coalfire-vdr-rating-1 | The Two Tables | Proposed | For every criticality, band and scope the N-level is the one the two tables give. | The twenty-four combinations. In Development: tested against the tables as the tests state them (`tests/paper_tables.py`) until the seed bundles land. |
+| req-coalfire-vdr-rating-2 | Missing Uses The Setting | Implemented | With the criticality missing, the Environmental metrics missing or the vector unscorable, the N-level equals `default_n_rating` for each value of that setting, and the record names every missing input. | |
+| req-coalfire-vdr-rating-3 | No Built-In Level | Implemented | The module chooses no N-level of its own: every level it returns comes from the setting or the effect table, the only level literals in it are the list a setting is checked against, and `rate` called with a configuration that lacks `default_n_rating` or `unstated_agency_scope` raises, for every exposure and not only one that needs the setting. | Ruled by the owner, 2026-12-11. |
+| req-coalfire-vdr-rating-4 | Base Score Never Rates | Implemented | With no Environmental metrics stamp, the Base score appears in the record and is not used to pick an effect. | The paper's first pitfall. |
+| req-coalfire-vdr-rating-5 | Pure | Implemented | The module imports nothing from Django or the grid. | |
 
 ### Evaluation Action
 ----
@@ -412,13 +412,13 @@ Panel type `coalfire_finding` (`tap_plugin/coalfire_vdr/panels/finding.py`, temp
 ----
 RID: `req-coalfire-vdr-examples`
 
-Status: `Proposed`
+Status: `In Development`
 
 The paper works four examples. They are the acceptance test of the method. The paper prints bands and scores and no vectors, so the vectors below are chosen to give the paper's numbers.
 
 #### Implementation
 
-`tap_plugin/coalfire_vdr/tests/test_paper_examples.py` runs each example through `rate`, with the seeded tables and that example's own settings: `default_n_rating` and `unstated_agency_scope` are inputs of each case, as the paper's inputs are.
+`tap_plugin/coalfire_vdr/tests/test_paper_examples.py` runs each example through `rate`, with the paper's tables (as the tests state them until the seed bundles land) and that example's own settings: `default_n_rating` and `unstated_agency_scope` are inputs of each case, as the paper's inputs are.
 
 #### Acceptance Criteria
 
