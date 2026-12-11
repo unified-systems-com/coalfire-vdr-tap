@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "identity": {
+    "grid_id": "environment",
+    "secret_key": "environment",
+    "note": "Development and CI: TAP_GRID_ID and SECRET_KEY come from the environment, and no initializer runs (tap#1731)."
+  },
+  "description": "coalfire_vdr CI record (req-boot-bootstrap-ci-record): the stack this plugin's own tests run in, and the one claim per-plugin CI may make, that coalfire_vdr is correct against the dependencies it DECLARES and nothing else. Install set is exactly the depends_on closure (fedramp_20x_vdr v0.5.7, compliance_core v0.9.4 and computing_core v0.14.2, each pinned at a released tag and its commit; fedramp_20x_vdr v0.5.7 is the first release that accepts computing_core 0.14) plus coalfire_vdr itself, pinned at the placeholder v0.1.0 until its first release; the consumer flips the self entry to editable. Deliberately absent: every other plugin (stackarmor_vdr included: this method reads none of its records), all credentials, anything that reaches the network.",
+  "install": {
+    "plugins": [
+      {
+        "slug": "compliance_core",
+        "enabled": true,
+        "source": {
+          "type": "git",
+          "url": "https://github.com/unified-systems-com/compliance-core-tap",
+          "rev": "v0.9.4",
+          "commit": "b9304cf134d4944bd4626ad168951c89dba7e4e4"
+        }
+      },
+      {
+        "slug": "computing_core",
+        "enabled": true,
+        "source": {
+          "type": "git",
+          "url": "https://github.com/unified-systems-com/computing-core-tap",
+          "rev": "v0.14.2",
+          "commit": "1aa82e77ce2a1f74caac903698c519799b4e1732"
+        }
+      },
+      {
+        "slug": "fedramp_20x_vdr",
+        "enabled": true,
+        "source": {
+          "type": "git",
+          "url": "https://github.com/unified-systems-com/fedramp-20x-vdr-tap",
+          "rev": "v0.5.7",
+          "commit": "7883f2b525f1cc898c818d840bb7a54203309136"
+        }
+      },
+      {
+        "slug": "coalfire_vdr",
+        "enabled": true,
+        "source": {
+          "type": "git",
+          "url": "https://github.com/unified-systems-com/coalfire-vdr-tap",
+          "rev": "v0.1.0"
+        }
+      }
+    ]
+  },
+  "population": {
+    "on_failure": "abort",
+    "steps": [
+      {
+        "type": "seed-plugin",
+        "plugin": "fedramp_20x_vdr",
+        "enabled": true,
+        "note": "The timeframe rows the deadline reads."
+      }
+    ]
+  }
+}
