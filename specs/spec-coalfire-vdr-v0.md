@@ -27,6 +27,8 @@ FedRAMP publishes the PAIN levels and the table from a customer effect and an ag
 
 **The end result lands in the base's shape.** The plugin writes one `vdr_evaluation` of scheme `coalfire` per open exposure, as the base's method contract requires (`req-fedramp-20x-vdr-method`), so deadlines, incident Searches, report documents and any comparison with another method read one shape. Its house format (the stamps, the tables, the score and every intermediate) stays here.
 
+**The tables and the fallback are the provider's to set.** The calibration is the provider's published choice, and the paper expects providers to adjust and publish theirs, so its rows can be changed by whoever the instance lets write them; the grid keeps the history, and every evaluation cites the rows it read. The plugin validates each row's values and does not hold a second copy to compare against. The same holds for the configured fallback level: any of N1 to N5 is accepted, because the choice and its record are the operator's.
+
 **No built-in fallback rating.** The paper assigns N3 when an asset is unclassified or the Environmental score was not computed. N3 is the level for an effect on one agency, and a multi-tenant offering is rarely in that case, so this plugin has no fallback of its own: the level used when an input is missing is a required setting of the run configuration, chosen by the operator and recorded on every evaluation that used it (ruled by the owner, 2026-12-11).
 
 Three states. An input the plugin does not hold is reported as missing, with the configured level and the name of what was missing, and never as the favourable answer. A CVSS vector the plugin cannot score is treated as a missing Environmental score, not as a low one.
@@ -324,7 +326,7 @@ It draws one `CITES_INPUT` edge with `factors: ["pain"]` to each record the leve
 
 | ACID | Title | Status | Description | Notes |
 | --- | --- | :---: | --- | --- |
-| req-coalfire-vdr-eval-1 | One Per Open Exposure | Proposed | After one run every open exposure has exactly one evaluation of scheme `coalfire` with `EVALUATES_EXPOSURE`, `evaluator` and `evaluated_at`, and a closed exposure gets none. | |
+| req-coalfire-vdr-eval-1 | One Per Open Exposure | Proposed | After one run every open exposure has exactly one evaluation of scheme `coalfire` with `EVALUATES_EXPOSURE`, `evaluator` and `evaluated_at`, and a run writes no evaluation for an exposure that is closed. An evaluation written while its exposure was open stays as it was when the exposure closes; the base's Searches read open exposures only. | |
 | req-coalfire-vdr-eval-2 | The Level Counts | Proposed | The base's `backed_factors(..., scheme="coalfire")` returns the written `pain` for a rated exposure and for one that used the configured level. | A rated level is backed by `CITES_INPUT`, a configured one by `method_defaults`. |
 | req-coalfire-vdr-eval-3 | Inputs Cited | Proposed | A rated evaluation has a `CITES_INPUT` edge to each of the six records above and to nothing else; one that used the configured level cites only the inputs it did have. | |
 | req-coalfire-vdr-eval-4 | Other Factors Null | Proposed | No evaluation of scheme `coalfire` has `likely_exploitable` or `internet_reachable` set. | |
@@ -349,7 +351,7 @@ Three `module` Search runners in `tap_plugin/coalfire_vdr/searches/pain.py`, reg
 
 | Runner | Returns |
 | --- | --- |
-| `coalfire-pain` | One row per open exposure: finding, vulnerability, component, owner, host and container; the record of `rate`; each deciding stamp's source and the level it was found at; the deadline hours for the class and the level, from the base's `deadline_hours`. Optional `entity_id` limits it to one finding. |
+| `coalfire-pain` | One row per open exposure: finding, vulnerability, component, owner, host and container; the record of `rate`; the stored evaluation's `pain` and `evaluated_at` for scheme `coalfire`, or null when none exists, and `stored_differs`, true when the stored level is not the level just computed; each deciding stamp's source and the level it was found at; the deadline hours for the class and the level, from the base's `deadline_hours`. Optional `entity_id` limits it to one finding. |
 | `coalfire-assets` | One row per stamped program, host or host group: its criticality and basis, its Environmental metrics and rationale, its agency scope, and which are missing. |
 | `coalfire-summary` | Counts of the `coalfire-pain` rows by N-level, by effect and by missing input, as `view` values for charts and cards. |
 
@@ -357,7 +359,8 @@ Three `module` Search runners in `tap_plugin/coalfire_vdr/searches/pain.py`, reg
 
 | ACID | Title | Status | Description | Notes |
 | --- | --- | :---: | --- | --- |
-| req-coalfire-vdr-search-1 | Same Answer As The Action | Proposed | For every open exposure, the `pain` of the `coalfire-pain` row equals the `pain` the action wrote under the same configuration. | |
+| req-coalfire-vdr-search-1 | Same Answer As The Action | Proposed | Straight after a run, for every open exposure, the `pain` of the `coalfire-pain` row equals the `pain` the action wrote under the same configuration, and `stored_differs` is false. | |
+| req-coalfire-vdr-search-7 | A Stale Result Is Flagged | Proposed | After a deciding stamp, a table row or the configuration changes and before the action runs again, the row shows the newly computed level, the stored level and `stored_differs` true; an exposure with no stored evaluation shows null and true. | The Searches compute on read and the stored evaluation is what deadlines and reports use, so a row never shows one without the other. Raised in review of PR# 5. |
 | req-coalfire-vdr-search-2 | Both Scores Shown | Proposed | Every row carries the Base score and, when computed, the Environmental score and its vector. | |
 | req-coalfire-vdr-search-3 | Missing Is Named | Proposed | A row rated with the configured level names each missing input and the level's setting. | |
 | req-coalfire-vdr-search-4 | Required Inputs | Proposed | A run without `configuration_id`, or `coalfire-pain` without `fedramp_class`, is refused with the input named. | |
