@@ -304,7 +304,7 @@ The method's result has to be where every other method's is. The step that compu
 
 `tap_plugin/coalfire_vdr/actions/coalfire_eval.py` holds `CoalfireEvalAction`, registered at `ready()` with `register_action("coalfire_eval", CoalfireEvalAction, scope="coalfire_vdr", ...)`. `ready()` also calls the base's `register_method(scheme="coalfire", evaluator="coalfire_vdr", collector=("coalfire_vdr", "coalfire_eval"), accepts_evidence=False, documented_defaults=...)`; the base stores that pair as the scheme's writer and does not look it up among collectors (read in `fedramp_20x_vdr` v0.5.6, `methods.py`).
 
-**Declarations.** `SECRETS = NO_SECRETS`; `SELF_TEST = NO_SELF_TEST`; `OVERLAP_WITHIN_CONFIGURATION = False`; it makes no outbound call and writes no file. `CONFIG_SCHEMA` (version 1, `additionalProperties: false`) has the settings of `-8` and `-9`. `DEADLINE` and `OVERLAP_ACROSS_CONFIGURATIONS` are open (`-10`).
+**Declarations.** `SECRETS = NO_SECRETS`; `SELF_TEST = NO_SELF_TEST`; `OVERLAP_WITHIN_CONFIGURATION = False`; it makes no outbound call and writes no file. `CONFIG_SCHEMA` (version 1, `additionalProperties: false`) has exactly the two required settings of `-8` and `-9`, and the documented defaults registered with the base are their two names, `default_n_rating` and `unstated_agency_scope`. `DEADLINE` and `OVERLAP_ACROSS_CONFIGURATIONS` are open (`-10`).
 
 **One run.** It declares one scope, reads the open exposures (`open_exposure_rows`), the vulnerability facts of their findings, the stamps and the two tables, and rates each exposure with `rate`. For each open exposure it writes one `vdr_evaluation` under the exposure's key and scheme `coalfire`, with the dimension `vdr.scheme: coalfire` on the node and its `EVALUATES_EXPOSURE` edge:
 
@@ -331,8 +331,8 @@ It draws one `CITES_INPUT` edge with `factors: ["pain"]` to each record the leve
 | req-coalfire-vdr-eval-5 | Safe To Run Again | Proposed | A second run over an unchanged grid submits no batch; changing one stamp re-sends only the evaluations it decides. | |
 | req-coalfire-vdr-eval-6 | Other Schemes Untouched | Proposed | A run reads and writes no evaluation of another scheme. | |
 | req-coalfire-vdr-eval-7 | Registered Once | Proposed | The scheme `coalfire` is registered with `accepts_evidence=False`, and the base's `vdr-method-inputs-check` reports nothing for the action's output. | |
-| req-coalfire-vdr-eval-8 | The Default Level Is A Required Setting | Proposed | `CONFIG_SCHEMA` requires `default_n_rating`, one of `N1` to `N5`, with no schema default; a configuration without it is refused at save, and the value is recorded on every evaluation that used it. | Ruled by the owner, 2026-12-11. Open with the owner: one setting, or one each for a missing criticality and a missing Environmental score. |
-| req-coalfire-vdr-eval-9 | Unstated Agency Scope | Proposed | Open with the owner. Proposed: `CONFIG_SCHEMA` requires `unstated_agency_scope`, `one` or `more_than_one`, with no schema default, used when an asset has no agency scope stamp and named in `method_defaults`. | Follows the reasoning of `-8`: a built-in "one agency" would understate a multi-tenant offering. |
+| req-coalfire-vdr-eval-8 | The Default Level Is A Required Setting | Proposed | `CONFIG_SCHEMA` requires `default_n_rating`, one of `N1` to `N5`, with no schema default; a configuration without it is refused at save, and the value is recorded on every evaluation that used it. | Ruled by the owner, 2026-12-11: one setting covers any missing input, and the evaluation records which input was missing. |
+| req-coalfire-vdr-eval-9 | Unstated Agency Scope Is A Required Setting | Proposed | `CONFIG_SCHEMA` requires `unstated_agency_scope`, `one` or `more_than_one`, with no schema default; it is the scope used when an asset has no agency scope stamp, and an evaluation that used it names it in `method_defaults`. | Ruled by the owner, 2026-12-11: nothing is hard-coded. A built-in "one agency" would understate a multi-tenant offering. |
 | req-coalfire-vdr-eval-10 | Deadline And Overlap | Proposed | Open with the owner: the run deadline, set from a measured run, and whether two configurations may run together. | The repository's rule is that a limit is sized from measurement and approved. |
 
 ### The Searches
@@ -414,14 +414,14 @@ The paper works four examples. They are the acceptance test of the method. The p
 
 #### Implementation
 
-`tap_plugin/coalfire_vdr/tests/test_paper_examples.py` runs each example through `rate`, with the seeded tables.
+`tap_plugin/coalfire_vdr/tests/test_paper_examples.py` runs each example through `rate`, with the seeded tables and that example's own settings: `default_n_rating` and `unstated_agency_scope` are inputs of each case, as the paper's inputs are.
 
 #### Acceptance Criteria
 
 | ACID | Title | Status | Description | Notes |
 | --- | --- | :---: | --- | --- |
 | req-coalfire-vdr-examples-1 | Example A | Proposed | Criticality High, an Environmental score in the High band, more than one agency: effect Disruptive, N4. | |
-| req-coalfire-vdr-examples-2 | Example B | Proposed | An unclassified asset: the configured level, with `criticality` named as missing. With `default_n_rating` `N3` the result is the paper's N3. | Open with the owner: how this example is shown where the configuration is not N3. |
+| req-coalfire-vdr-examples-2 | Example B | Proposed | An unclassified asset: the configured level, with `criticality` named as missing. With `default_n_rating` `N3` the result is the paper's N3. | Ruled by the owner, 2026-12-11: each example is tested with its own configuration, so this one runs with `N3`. |
 | req-coalfire-vdr-examples-3 | Example C | Proposed | Criticality Low. `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` scores 9.8; with `CR:L/IR:L/AR:L`, 8.0; with `MAV:L/MPR:H/MC:L/MI:L/MA:L` added, 2.7, band Low: effect Minimal, N1. | The three scores are the paper's. |
 | req-coalfire-vdr-examples-4 | Example D | Proposed | Criticality Moderate, band Medium: effect Narrow, N2. Reclassified High with more than one agency: effect Disruptive, N4. | |
 
