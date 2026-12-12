@@ -526,6 +526,26 @@ class TestTables:
         assert "criticality high, band high" in json.dumps(job.report)
         assert evaluations() == []
 
+    @pytest.mark.spec("req-coalfire-vdr-calibration-3")
+    def test_a_missing_cell_no_exposure_needs_still_fails_the_run(self, runs: Any) -> None:
+        estate = Estate()
+        estate.classify()  # needs the high, high cell only
+        runs.expose()
+        unused = cf.CalibrationCell.objects.live().get(criticality="low", severity_band="critical")
+        assert delete_node(unused.entity_id).success
+        job = runs.evaluate(ok=False)
+        assert job.status == "failed"
+        assert "criticality low, band critical" in json.dumps(job.report)
+        assert evaluations() == []
+
+    @pytest.mark.spec("req-coalfire-vdr-calibration-3")
+    def test_an_incomplete_table_fails_a_run_over_an_empty_grid(self, runs: Any) -> None:
+        row = cf.EffectLevel.objects.live().get(effect="narrow")
+        assert delete_node(row.entity_id).success
+        job = runs.evaluate(ok=False)
+        assert job.status == "failed"
+        assert "effect level row for effect narrow" in json.dumps(job.report)
+
 
 class TestStampLevels:
     @pytest.mark.spec("req-coalfire-vdr-eval-1")
