@@ -13,10 +13,11 @@ from tap_plugin.coalfire_vdr.searches import finding, pain
 from tap_grid.grift import grift_import
 from tap_grid.models import Entity, Search
 from tap_grid.search import execute_search
-from tap_grid.services import patch_node
+from tap_grid.services import create_edge, patch_node
 
+from . import grid
 from .grid import CRITICALITY, METRICS, STAMPS_GROUP
-from .test_coalfire_eval import CRITICAL_VECTOR, Estate, evaluations, only
+from .test_coalfire_eval import CRITICAL_VECTOR, FINDING, Estate, evaluations, only
 
 PACKAGE = Path(pain.__file__).resolve().parents[1]
 SEEDS = (
@@ -178,6 +179,24 @@ class TestPain:
         envelope = run(runs, max_results=1)
         assert len(envelope["rows"]) == 1 and envelope["info"]["total_rows"] == 2
         assert "1 of 2 rows were left out" in envelope["warnings"]["rows_omitted"][0]
+
+    @pytest.mark.spec("req-coalfire-vdr-search")
+    def test_finding_source_limits_the_rows_and_the_counts_to_one_source(self, runs: Any) -> None:
+        estate = two_hosts()
+        other = grid.node(FINDING, {"source": "paper", "source_key": "P-1", "name": "P-1", "status": "open"})
+        create_edge(other, estate.vuln, "CONCERNS_COMPLIANCE_VULNERABILITY__compliance_core")
+        create_edge(estate.package, other, "CARRIES_COMPLIANCE_FINDING__compliance_core")
+        create_edge(other, estate.host, "FOUND_ON_COMPLIANCE_TARGET__compliance_core")
+        runs.expose()
+        assert len(rows(runs)) == 3
+        (row,) = rows(runs, finding_source="paper")
+        assert row["finding_id"] == str(other.pk)
+        assert len(rows(runs, finding_source="t")) == 2
+        assert rows(runs, finding_source="nobody") == []
+        summary = run(runs, pain.coalfire_summary, view="by_pain", finding_source="paper")
+        assert sum(r["rows"] for r in summary["rows"]) == summary["info"]["pain_rows"] == 1
+        with pytest.raises(ValueError, match="finding_source"):
+            run(runs, finding_source=3)
 
     @pytest.mark.spec("req-coalfire-vdr-search-4")
     @pytest.mark.parametrize(
