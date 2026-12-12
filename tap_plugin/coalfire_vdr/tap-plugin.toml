@@ -1,5 +1,5 @@
 manifest_version = "0"
-plugin_version = "0.1.0" # x-release-please-version
+plugin_version = "0.1.1" # x-release-please-version
 requires_tap = ">=0.7.1"  # the fleet floor (tap#1760), and the floor of fedramp_20x_vdr 0.5.7
 slug = "coalfire_vdr"
 name = "TAP Coalfire VDR"
@@ -42,4 +42,4 @@ coalfire-finding = "tap_plugin.coalfire_vdr.searches.finding.coalfire_finding"
 [[boot.records]]
 name = "ci"
 description = "RESERVED NAME (req-boot-bootstrap-ci-record): the stack this plugin's own tests run in — depends_on closure + self, offline, credential-free. The consumer flips self to editable."
-sha256 = "ddd87e028c036d95ef785340ed58dea6173ce262b53d0a43bc94a34b8c696aad"
+sha256 = "4354365cc65b33d81d4fdda66fac3c1495bccd5084893f1cb31e0af31dbaa5c4"
