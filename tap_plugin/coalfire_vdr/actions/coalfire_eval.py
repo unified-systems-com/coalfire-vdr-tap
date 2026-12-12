@@ -175,7 +175,7 @@ class CoalfireEvalAction(ActionBase):
                 evaluation_id = str(current.entity_id)
                 stale = sorted(held_cites.get(evaluation_id, set()) - cites)
                 # An evaluation judges one exposure: an EVALUATES edge to any other is removed.
-                strays = sorted(t for e, t in held_edges if e == evaluation_id and t != x["exposure_id"])
+                strays = sorted(held_edges.get(evaluation_id, set()) - {x["exposure_id"]})
             changed.append(
                 {
                     "exposure": x,
@@ -232,9 +232,9 @@ class CoalfireEvalAction(ActionBase):
         )
         return {str(entity_id): when for entity_id, when in rows.values_list("entity_id", "opened_at")}
 
-    def _held(self) -> tuple[dict[tuple[str, ...], Any], dict[str, set[str]], set[tuple[str, str]]]:
-        """The coalfire evaluations held, by exposure key; the targets of their ``CITES_INPUT`` edges; and their
-        (evaluation, exposure) edges. Only this scheme's evaluations are read (`req-coalfire-vdr-eval-6`)."""
+    def _held(self) -> tuple[dict[tuple[str, ...], Any], dict[str, set[str]], dict[str, set[str]]]:
+        """The coalfire evaluations held, by exposure key; the targets of their ``CITES_INPUT`` edges; and the
+        exposures each one's ``EVALUATES_EXPOSURE`` edges point at, by evaluation. Only this scheme's evaluations are read (`req-coalfire-vdr-eval-6`)."""
         scope = read_scope.DEFAULT_SCOPE
         held = {
             exposure_key(row): row
@@ -244,7 +244,7 @@ class CoalfireEvalAction(ActionBase):
         }
         evaluation_ids = sorted(str(row.entity_id) for row in held.values())
         cites: dict[str, set[str]] = {}
-        edges: set[tuple[str, str]] = set()
+        edges: dict[str, set[str]] = {}
         if evaluation_ids:
             for source, target, edge_type, properties in (
                 read_scope.edge_relation(scope, db_alias=self.db_alias)
@@ -252,7 +252,7 @@ class CoalfireEvalAction(ActionBase):
                 .values_list("from_entity_id", "to_entity_id", "edge_type", "properties")
             ):
                 if edge_type == EVALUATES_EDGE:
-                    edges.add((str(source), str(target)))
+                    edges.setdefault(str(source), set()).add(str(target))
                 elif list((properties or {}).get("factors") or ()) == [FACTOR]:
                     cites.setdefault(str(source), set()).add(str(target))
                 else:
@@ -284,7 +284,7 @@ class CoalfireEvalAction(ActionBase):
         fields: dict[str, Any],
         cites: set[str],
         held_cites: dict[str, set[str]],
-        held_edges: set[tuple[str, str]],
+        held_edges: dict[str, set[str]],
         x: dict[str, Any],
         opened: dict[str, datetime.datetime | None],
     ) -> bool:
@@ -301,8 +301,7 @@ class CoalfireEvalAction(ActionBase):
         opened_at = opened.get(x["exposure_id"])
         if opened_at is not None and current.evaluated_at < opened_at:
             return False  # made before the exposure last opened: it backs nothing until evaluated again
-        evaluated = {target for evaluation, target in held_edges if evaluation == str(current.entity_id)}
-        if evaluated != {x["exposure_id"]}:
+        if held_edges.get(str(current.entity_id), set()) != {x["exposure_id"]}:
             return False  # its edge is missing, or it also points at an exposure that is not its own
         return held_cites.get(str(current.entity_id), set()) == cites
 
