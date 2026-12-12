@@ -1,5 +1,5 @@
 manifest_version = "0"
-plugin_version = "0.1.0" # x-release-please-version
+plugin_version = "0.1.1" # x-release-please-version
 requires_tap = ">=0.7.1"  # the fleet floor (tap#1760), and the floor of fedramp_20x_vdr 0.5.7
 slug = "coalfire_vdr"
 name = "TAP Coalfire VDR"
