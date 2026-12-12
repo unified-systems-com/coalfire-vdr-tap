@@ -109,8 +109,8 @@ class CoalfireEvalAction(ActionBase):
     """Rate every open exposure with the Coalfire method and keep its evaluation of scheme ``coalfire`` current."""
 
     ACTION_VERSION: ClassVar[int] = 1
-    # PROVISIONAL, not yet approved by the owner (`req-coalfire-vdr-eval-11`): to be set from runs measured at more
-    # than one data size, with stated headroom, before the action ships.
+    # Approved by the owner on 2026-12-11 ("61: 30 minutes"), from the runs measured for req-coalfire-vdr-eval-11: the
+    # slowest, a re-send of every evaluation at 20,000 open exposures, took 648 s.
     DEADLINE: ClassVar[timedelta] = timedelta(minutes=30)
     CONFIG_SCHEMA: ClassVar[dict[str, Any]] = CONFIG_SCHEMA
     CONFIG_SCHEMA_VERSION: ClassVar[int] = 1
