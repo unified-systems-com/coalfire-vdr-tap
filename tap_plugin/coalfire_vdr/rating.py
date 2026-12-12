@@ -98,6 +98,7 @@ def rate(
     scope_unstated = agency_scope is None
     scope = unstated_scope if scope_unstated else agency_scope
 
+    scored = score is not None and has_environmental_metrics and unscorable_reason is None
     if missing:
         # The Base score may be shown; it never picks an effect (the paper's first pitfall).
         return Rating(
@@ -105,9 +106,10 @@ def rate(
             effect=None,
             criticality=criticality,
             base_score=score.base_score if score is not None else None,
-            environmental_score=None,
-            environmental_vector=None,
-            band=None,
+            # An Environmental score that was computed is shown even when the criticality is missing.
+            environmental_score=score.environmental_score if scored else None,
+            environmental_vector=score.environmental_vector if scored else None,
+            band=score.band if scored else None,
             scope=scope,
             scope_unstated=scope_unstated,
             missing=tuple(missing),

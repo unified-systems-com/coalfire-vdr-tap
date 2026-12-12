@@ -180,6 +180,15 @@ def _base_score(m: dict[str, str], version: str) -> float:
     return roundup(min(total, 10), version)
 
 
+def base_score(vector: str | None, version: str | None) -> float:
+    """The Base score of a finding's vector, for a row to show beside a level the Base score did not decide.
+
+    Raises `Unscorable` as `environmental_score` does.
+    """
+    declared, m = _parse_vector(vector, version)
+    return _base_score(m, declared)
+
+
 def environmental_score(vector: str | None, version: str | None, fragment: str) -> Score:
     """Score a finding's CVSS vector with an asset's Environmental fragment.
 

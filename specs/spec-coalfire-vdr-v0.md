@@ -54,11 +54,11 @@ What the plugin deliberately does not do: it does not decide which exposures exi
 | req-coalfire-vdr-environmental-metrics | [Environmental Metrics Stamp](#environmental-metrics-stamp) | Implemented | The `environmental_metrics` node: an asset's CVSS Environmental metrics as a vector fragment, with its rationale. |
 | req-coalfire-vdr-agency-scope | [Agency Scope Stamp](#agency-scope-stamp) | Implemented | The `agency_scope` node: whether one agency or more than one is affected through an asset. |
 | req-coalfire-vdr-resolution | [Stamp Resolution](#stamp-resolution) | Implemented | The three edges from a stamp to a program, host or host group, and which stamp decides an exposure. |
-| req-coalfire-vdr-calibration | [Calibration Table](#calibration-table) | In Development | The paper's Figure 3 as twelve seeded rows: criticality and severity band to customer effect. |
+| req-coalfire-vdr-calibration | [Calibration Table](#calibration-table) | Implemented | The paper's Figure 3 as twelve seeded rows: criticality and severity band to customer effect. |
 | req-coalfire-vdr-effect-levels | [Effect Level Table](#effect-level-table) | Implemented | FedRAMP's table as four seeded rows: customer effect and agency scope to N-level. |
 | req-coalfire-vdr-score | [Environmental Score](#environmental-score) | Implemented | The CVSS 3.0 and 3.1 Environmental score and its severity band, as a pure function. |
-| req-coalfire-vdr-rating | [The Rating](#the-rating) | In Development | The pure function from the resolved inputs and the tables to the effect and N-level, or to the configured level with the missing input named. |
-| req-coalfire-vdr-eval | [Evaluation Action](#evaluation-action) | Proposed | The `coalfire_eval` CARES action: the method's result for every open exposure as a `vdr_evaluation` of scheme `coalfire`, and its run configuration. |
+| req-coalfire-vdr-rating | [The Rating](#the-rating) | Implemented | The pure function from the resolved inputs and the tables to the effect and N-level, or to the configured level with the missing input named. |
+| req-coalfire-vdr-eval | [Evaluation Action](#evaluation-action) | Implemented | The `coalfire_eval` CARES action: the method's result for every open exposure as a `vdr_evaluation` of scheme `coalfire`, and its run configuration. |
 | req-coalfire-vdr-search | [The Searches](#the-searches) | Proposed | The `coalfire-pain`, `coalfire-assets` and `coalfire-summary` `module` Search runners. |
 | req-coalfire-vdr-finding | [Exposure Walk-Through](#exposure-walk-through) | Proposed | The `coalfire-finding` `module` Search runner: one exposure as a breakdown and as the ordered steps of its rating. |
 | req-coalfire-vdr-panel-finding | [The Finding Panel](#the-finding-panel) | Proposed | The `coalfire_finding` panel type that shows the breakdown and the steps. |
@@ -196,7 +196,7 @@ When one level holds several stamps of a kind, the one that rates higher decides
 ----
 RID: `req-coalfire-vdr-calibration`
 
-Status: `In Development`
+Status: `Implemented`
 
 The paper's Figure 3 turns a criticality and a severity band into a customer effect. The paper asks providers to publish their calibration, so the table is data on the grid that a provider can read and change, with history, and the method reads it from there.
 
@@ -216,7 +216,7 @@ Model `tap_plugin/coalfire_vdr/models/calibration_cell.py`, entity type `coalfir
 | --- | --- | :---: | --- | --- |
 | req-coalfire-vdr-calibration-1 | Twelve Cells | Implemented | The bundle holds exactly the twelve cells above. | Compared with the paper's Figure 3. |
 | req-coalfire-vdr-calibration-2 | Values Closed | Implemented | A cell with a criticality, band or effect outside the lists is refused. | |
-| req-coalfire-vdr-calibration-3 | Read From The Grid | Proposed | The rating reads the cells from the grid; no cell value is a constant in code. A missing cell fails the run and names the cell. | |
+| req-coalfire-vdr-calibration-3 | Read From The Grid | Implemented | The rating reads the cells from the grid; no cell value is a constant in code. A missing cell fails the run and names the cell. | |
 
 ### Effect Level Table
 ----
@@ -273,7 +273,7 @@ The module is marked for a later move to `compliance_core`, which owns the vulne
 ----
 RID: `req-coalfire-vdr-rating`
 
-Status: `In Development`
+Status: `Implemented`
 
 One function holds the method, so the action and every Search give the same answer for the same inputs.
 
@@ -281,7 +281,7 @@ One function holds the method, so the action and every Search give the same answ
 
 `tap_plugin/coalfire_vdr/rating.py`, pure. `rate(...)` takes the resolved criticality, the result of the Environmental score or its `Unscorable` reason, the resolved agency scope, the two tables and the run configuration's settings, and returns a record with every intermediate: criticality, Base and Environmental score, vector, band, effect, scope, N-level, and what was missing.
 
-1. If the criticality is missing, or the Environmental score could not be computed (no Environmental metrics stamp, or `Unscorable`), the N-level is the configured `default_n_rating` and the record lists each missing input by name: `criticality`, `environmental_metrics`, `cvss_vector`. No effect is returned.
+1. If the criticality is missing, or the Environmental score could not be computed (no Environmental metrics stamp, or `Unscorable`), the N-level is the configured `default_n_rating` and the record lists each missing input by name: `criticality`, `environmental_metrics`, `cvss_vector`. No effect is returned; an Environmental score that was computed is still returned, so a row shows it.
 2. Otherwise the effect is the calibration cell for the criticality and the band, and the N-level is the effect row's level for the agency scope.
 3. When the agency scope is unstated, the record says so and the scope used comes from the run configuration (`req-coalfire-vdr-eval-9`).
 
@@ -289,7 +289,7 @@ One function holds the method, so the action and every Search give the same answ
 
 | ACID | Title | Status | Description | Notes |
 | --- | --- | :---: | --- | --- |
-| req-coalfire-vdr-rating-1 | The Two Tables | Proposed | For every criticality, band and scope the N-level is the one the two tables give. | The twenty-four combinations, against the tables as the tests state them (`tests/paper_tables.py`); the seed bundles are tested equal to those. Still Proposed until the action reads the tables from the grid. |
+| req-coalfire-vdr-rating-1 | The Two Tables | Implemented | For every criticality, band and scope the N-level is the one the two tables give. | The twenty-four combinations, against the tables as the tests state them (`tests/paper_tables.py`); the seed bundles are tested equal to those, and the action reads the tables from the grid. |
 | req-coalfire-vdr-rating-2 | Missing Uses The Setting | Implemented | With the criticality missing, the Environmental metrics missing or the vector unscorable, the N-level equals `default_n_rating` for each value of that setting, and the record names every missing input. | |
 | req-coalfire-vdr-rating-3 | No Built-In Level | Implemented | The module chooses no N-level of its own: every level it returns comes from the setting or the effect table, the only level literals in it are the list a setting is checked against, and `rate` called with a configuration that lacks `default_n_rating` or `unstated_agency_scope` raises, for every exposure and not only one that needs the setting. | Ruled by the owner, 2026-12-11. |
 | req-coalfire-vdr-rating-4 | Base Score Never Rates | Implemented | With no Environmental metrics stamp, the Base score appears in the record and is not used to pick an effect. | The paper's first pitfall. |
@@ -299,7 +299,7 @@ One function holds the method, so the action and every Search give the same answ
 ----
 RID: `req-coalfire-vdr-eval`
 
-Status: `Proposed`
+Status: `Implemented`
 
 The method's result has to be where every other method's is. The step that computes it reads the grid, applies the method and writes the result back, which is an action (`req-tap-cares-action-shape`); the owner ruled it an action and not a collector on 2026-12-11.
 
@@ -307,7 +307,7 @@ The method's result has to be where every other method's is. The step that compu
 
 `tap_plugin/coalfire_vdr/actions/coalfire_eval.py` holds `CoalfireEvalAction`, registered at `ready()` with `register_action("coalfire_eval", CoalfireEvalAction, scope="coalfire_vdr", ...)`. `ready()` also calls the base's `register_method(scheme="coalfire", evaluator="coalfire_vdr", collector=("coalfire_vdr", "coalfire_eval"), accepts_evidence=False, documented_defaults=...)`; the base stores that pair as the scheme's writer and does not look it up among collectors (read in `fedramp_20x_vdr` v0.5.6, `methods.py`).
 
-**Declarations.** `SECRETS = NO_SECRETS`; `SELF_TEST = NO_SELF_TEST`; `OVERLAP_WITHIN_CONFIGURATION = False`; it makes no outbound call and writes no file. `CONFIG_SCHEMA` (version 1, `additionalProperties: false`) has exactly the two required settings of `-8` and `-9`, and the documented defaults registered with the base are their two names, `default_n_rating` and `unstated_agency_scope`. `OVERLAP_ACROSS_CONFIGURATIONS = False` (`-10`). `DEADLINE` is open until it is measured (`-11`).
+**Declarations.** `SECRETS = NO_SECRETS`; `SELF_TEST = NO_SELF_TEST`; `OVERLAP_WITHIN_CONFIGURATION = False`; it makes no outbound call and writes no file. `CONFIG_SCHEMA` (version 1, `additionalProperties: false`) has exactly the two required settings of `-8` and `-9`, and the documented defaults registered with the base are their two names, `default_n_rating` and `unstated_agency_scope`. `OVERLAP_ACROSS_CONFIGURATIONS = False` (`-10`). `DEADLINE` is 30 minutes, measured and approved (`-11`). A run writes in batches of at most 2,000 rows (`CHUNK_ROWS`), each its own transaction, an evaluation and its edges always together: core holds a lock per natural key until a batch commits, and the bound is the one the owner ruled for another plugin's chunked write (2026-11-23) and `stackarmor_vdr` uses. An update of an existing evaluation carries the version read. `tap_plugin/coalfire_vdr/method.py` holds the computation the action and the Searches share.
 
 **One run.** It declares one scope, reads the open exposures (`open_exposure_rows`), the vulnerability facts of their findings, the stamps and the two tables, and rates each exposure with `rate`. For each open exposure it writes one `vdr_evaluation` under the exposure's key and scheme `coalfire`, with the dimension `vdr.scheme: coalfire` on the node and its `EVALUATES_EXPOSURE` edge:
 
@@ -327,17 +327,17 @@ It draws one `CITES_INPUT` edge with `factors: ["pain"]` to each record the leve
 
 | ACID | Title | Status | Description | Notes |
 | --- | --- | :---: | --- | --- |
-| req-coalfire-vdr-eval-1 | One Per Open Exposure | Proposed | After one run every open exposure has exactly one evaluation of scheme `coalfire` with `EVALUATES_EXPOSURE`, `evaluator` and `evaluated_at`, and a run writes no evaluation for an exposure that is closed. An evaluation written while its exposure was open stays as it was when the exposure closes; the base's Searches read open exposures only. | |
-| req-coalfire-vdr-eval-2 | The Level Counts | Proposed | The base's `backed_factors(..., scheme="coalfire")` returns the written `pain` for a rated exposure and for one that used the configured level. | A rated level is backed by `CITES_INPUT`, a configured one by `method_defaults`. |
-| req-coalfire-vdr-eval-3 | Inputs Cited | Proposed | A rated evaluation has a `CITES_INPUT` edge to each of the six records above and to nothing else; one that used the configured level cites only the inputs it did have. | |
-| req-coalfire-vdr-eval-4 | Other Factors Null | Proposed | No evaluation of scheme `coalfire` has `likely_exploitable` or `internet_reachable` set. | |
-| req-coalfire-vdr-eval-5 | Safe To Run Again | Proposed | A second run over an unchanged grid submits no batch; changing one stamp re-sends only the evaluations it decides. | |
-| req-coalfire-vdr-eval-6 | Other Schemes Untouched | Proposed | A run reads and writes no evaluation of another scheme. | |
-| req-coalfire-vdr-eval-7 | Registered Once | Proposed | The scheme `coalfire` is registered with `accepts_evidence=False`, and the base's `vdr-method-inputs-check` reports nothing for the action's output. | |
-| req-coalfire-vdr-eval-8 | The Default Level Is A Required Setting | Proposed | `CONFIG_SCHEMA` requires `default_n_rating`, one of `N1` to `N5`, with no schema default; a configuration without it is refused at save, and the value is recorded on every evaluation that used it. | Ruled by the owner, 2026-12-11: one setting covers any missing input, and the evaluation records which input was missing. |
-| req-coalfire-vdr-eval-9 | Unstated Agency Scope Is A Required Setting | Proposed | `CONFIG_SCHEMA` requires `unstated_agency_scope`, `one` or `more_than_one`, with no schema default; it is the scope used when an asset has no agency scope stamp, and an evaluation that used it names it in `method_defaults`. | Ruled by the owner, 2026-12-11: nothing is hard-coded. A built-in "one agency" would understate a multi-tenant offering. |
-| req-coalfire-vdr-eval-10 | Several Configurations: The Last Run Wins | Proposed | An instance may hold any number of `coalfire_eval` configurations, and no run refuses because another exists. `OVERLAP_ACROSS_CONFIGURATIONS = False`, so two runs never interleave. An exposure has one evaluation of scheme `coalfire`, so a run under another configuration re-sends every evaluation its settings change, and the last run's configuration is the one deadlines and reports read. Each evaluation records the configuration and version that wrote it. | Ruled by the owner, 2026-12-11 ("last run wins"); the pattern `stackarmor_vdr` uses. The page shows when a stored level is not the one its configuration computes (`req-coalfire-vdr-search-7`). Raised in review of PR# 5. |
-| req-coalfire-vdr-eval-11 | Measured Deadline | Proposed | Open with the owner: `DEADLINE` is set from runs measured at more than one data size, with stated headroom, and approved before the action ships. | The owner agreed to a measured value on 2026-12-11 and noted that it depends on the size of the environment. |
+| req-coalfire-vdr-eval-1 | One Per Open Exposure | Implemented | After one run every open exposure has exactly one evaluation of scheme `coalfire` with `EVALUATES_EXPOSURE`, `evaluator` and `evaluated_at`, and a run writes no evaluation for an exposure that is closed. An evaluation written while its exposure was open stays as it was when the exposure closes; the base's Searches read open exposures only. | |
+| req-coalfire-vdr-eval-2 | The Level Counts | Implemented | The base's `backed_factors(..., scheme="coalfire")` returns the written `pain` for a rated exposure and for one that used the configured level. | A rated level is backed by `CITES_INPUT`, a configured one by `method_defaults`. |
+| req-coalfire-vdr-eval-3 | Inputs Cited | Implemented | A rated evaluation has a `CITES_INPUT` edge to each of the six records above and to nothing else; one that used the configured level cites only the inputs it did have: the deciding criticality and Environmental metrics stamps and the vulnerability, where they exist. | An agency scope stamp is cited only when there is an effect for it to pick a level for. |
+| req-coalfire-vdr-eval-4 | Other Factors Null | Implemented | No evaluation of scheme `coalfire` has `likely_exploitable` or `internet_reachable` set. | |
+| req-coalfire-vdr-eval-5 | Safe To Run Again | Implemented | A second run over an unchanged grid submits no batch; changing one stamp re-sends only the evaluations it decides. | |
+| req-coalfire-vdr-eval-6 | Other Schemes Untouched | Implemented | A run reads and writes no evaluation of another scheme. | |
+| req-coalfire-vdr-eval-7 | Registered Once | Implemented | The scheme `coalfire` is registered with `accepts_evidence=False`, and the base's `vdr-method-inputs-check` reports nothing for the action's output. | |
+| req-coalfire-vdr-eval-8 | The Default Level Is A Required Setting | Implemented | `CONFIG_SCHEMA` requires `default_n_rating`, one of `N1` to `N5`, with no schema default; a configuration without it is refused at save, and the value is recorded on every evaluation that used it. | Ruled by the owner, 2026-12-11: one setting covers any missing input, and the evaluation records which input was missing. |
+| req-coalfire-vdr-eval-9 | Unstated Agency Scope Is A Required Setting | Implemented | `CONFIG_SCHEMA` requires `unstated_agency_scope`, `one` or `more_than_one`, with no schema default; it is the scope used when an asset has no agency scope stamp, and an evaluation that used it names it in `method_defaults`. | Ruled by the owner, 2026-12-11: nothing is hard-coded. A built-in "one agency" would understate a multi-tenant offering. |
+| req-coalfire-vdr-eval-10 | Several Configurations: The Last Run Wins | Implemented | An instance may hold any number of `coalfire_eval` configurations, and no run refuses because another exists. `OVERLAP_ACROSS_CONFIGURATIONS = False`, so two runs never interleave. An exposure has one evaluation of scheme `coalfire`, so a run under another configuration re-sends every evaluation its settings change, and the last run's configuration is the one deadlines and reports read. Each evaluation records the configuration and version that wrote it. | Ruled by the owner, 2026-12-11 ("last run wins"); the pattern `stackarmor_vdr` uses. The page shows when a stored level is not the one its configuration computes (`req-coalfire-vdr-search-7`). Raised in review of PR# 5. |
+| req-coalfire-vdr-eval-11 | Measured Deadline | Implemented | `DEADLINE` is 30 minutes, set from runs measured at more than one data size and approved by the owner: 2.8 times the slowest measured run. | Measured 2026-12-11 in one session stack (12 cores, 20 GB, tap main at 62c37c6b, one finding a host, stamps on hosts and host groups). A first run, which writes every evaluation: 29 s at 1,000 open exposures, 122 s at 5,000, 573 s at 20,000, about 29 ms an exposure. A run that re-sends every evaluation after a configuration change, at 20,000: 648 s in 58 batches. A run with nothing to change, at 20,000: 24 s. The time grows in step with the number of exposures. Approved by the owner on 2026-12-11 ("61: 30 minutes"), who noted that the right value depends on the size of the environment; a deadline derived from the size of the grid is backlogged in core as Issue# 1891 - tap. |
 
 ### The Searches
 ----

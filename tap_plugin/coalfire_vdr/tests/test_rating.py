@@ -155,3 +155,16 @@ def test_the_module_imports_nothing_from_django_or_the_grid() -> None:
         for alias in node.names
     }
     assert imported <= {"__future__", "collections.abc", "dataclasses", "tap_plugin.coalfire_vdr.cvss"}
+
+
+@pytest.mark.spec("req-coalfire-vdr-rating-2")
+def test_a_computed_environmental_score_is_shown_when_the_criticality_is_missing() -> None:
+    record = _rate(criticality=None)
+    assert (record.pain, record.effect, record.missing) == (SETTINGS["default_n_rating"], None, ("criticality",))
+    assert (record.environmental_score, record.band, record.environmental_vector) == (8.0, "high", "v")
+
+
+@pytest.mark.spec("req-coalfire-vdr-rating-4")
+def test_no_environmental_score_is_shown_when_no_stamp_supplied_metrics() -> None:
+    record = _rate(has_environmental_metrics=False)
+    assert (record.base_score, record.environmental_score, record.band) == (9.8, None, None)
