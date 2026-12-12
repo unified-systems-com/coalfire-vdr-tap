@@ -338,6 +338,45 @@ class TestSafeToRunAgain:
         assert runs.evaluate().effects_recorded == 0
 
 
+class TestRepairs:
+    @pytest.mark.spec("req-coalfire-vdr-eval-4")
+    def test_a_factor_another_writer_set_is_cleared(self, runs: Any) -> None:
+        estate = Estate()
+        estate.classify()
+        runs.expose()
+        runs.evaluate()
+        evaluation = only()
+        # Written at model level: the base refuses a service-layer patch of an evaluation that carries a run
+        # configuration id (its stored UUID fails the field's own string schema), which is the base's to fix.
+        vdr.VdrEvaluation.objects.filter(pk=evaluation.pk).update(likely_exploitable=False, internet_reachable=False)
+        assert only().likely_exploitable is False
+        job = runs.evaluate()
+        assert job.effects_recorded == 1
+        assert (only().likely_exploitable, only().internet_reachable) == (None, None)
+        assert runs.evaluate().effects_recorded == 0
+        (exposure,) = exposure_ids()
+        backed = backed_factors([exposure], scheme="coalfire")[exposure]
+        assert (backed["likely_exploitable"], backed["internet_reachable"]) == (None, None)
+
+    @pytest.mark.spec("req-coalfire-vdr-eval-1")
+    def test_an_edge_to_an_exposure_that_is_not_its_own_is_removed(self, runs: Any) -> None:
+        estate = Estate()
+        estate.classify()
+        estate.add_finding(estate.add_host("h2"), "F-2")
+        runs.expose()
+        runs.evaluate()
+        by_key = {e.finding_source_key: e for e in evaluations()}
+        edges = read_scope.edge_relation(read_scope.DEFAULT_SCOPE, db_alias="default").filter(edge_type=EVALUATES)
+        own = {str(e): str(x) for e, x in edges.values_list("from_entity_id", "to_entity_id")}
+        stray_target = Entity.objects.get(pk=own[str(by_key["F-2"].entity_id)])
+        create_edge(Entity.objects.get(pk=by_key["F-1"].entity_id), stray_target, EVALUATES)
+        assert edges.count() == 3
+        runs.evaluate()
+        assert {str(e): str(x) for e, x in edges.values_list("from_entity_id", "to_entity_id")} == own
+        assert edges.count() == 2
+        assert runs.evaluate().effects_recorded == 0
+
+
 class TestOtherSchemes:
     @pytest.mark.spec("req-coalfire-vdr-eval-6")
     def test_an_evaluation_of_another_scheme_is_left_as_it_is(self, runs: Any) -> None:

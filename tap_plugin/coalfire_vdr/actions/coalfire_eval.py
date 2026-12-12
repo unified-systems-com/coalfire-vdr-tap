@@ -53,6 +53,9 @@ ACTION_KEY = "coalfire_eval"
 #: The names an evaluation may put in `method_defaults`: the two settings a level can rest on.
 DOCUMENTED_DEFAULTS = (DEFAULT_N_RATING, UNSTATED_AGENCY_SCOPE)
 FACTOR = "pain"
+#: The two factors the method has no rule for, sent as null on every write: an import changes only the fields it is
+#: given, so leaving them out would keep a value another writer had set (`req-coalfire-vdr-eval-4`).
+_UNSET: dict[str, None] = {"likely_exploitable": None, "internet_reachable": None}
 
 EVALUATION_TYPE = "fedramp_20x_vdr__vdr_evaluation"
 EVALUATES_EDGE = "EVALUATES_EXPOSURE__fedramp_20x_vdr"
@@ -166,9 +169,22 @@ class CoalfireEvalAction(ActionBase):
             current = held.get(_exposure_key_of(x))
             if current is not None and self._unchanged(current, fields, cites, held_cites, held_edges, x, opened):
                 continue
-            stale = [] if current is None else sorted(held_cites.get(str(current.entity_id), set()) - cites)
+            stale: list[str] = []
+            strays: list[str] = []
+            if current is not None:
+                evaluation_id = str(current.entity_id)
+                stale = sorted(held_cites.get(evaluation_id, set()) - cites)
+                # An evaluation judges one exposure: an EVALUATES edge to any other is removed.
+                strays = sorted(t for e, t in held_edges if e == evaluation_id and t != x["exposure_id"])
             changed.append(
-                {"exposure": x, "fields": fields, "cites": sorted(cites), "removals": stale, "current": current}
+                {
+                    "exposure": x,
+                    "fields": fields,
+                    "cites": sorted(cites),
+                    "removals": stale,
+                    "strays": strays,
+                    "current": current,
+                }
             )
             removed += len(stale)
 
@@ -285,8 +301,9 @@ class CoalfireEvalAction(ActionBase):
         opened_at = opened.get(x["exposure_id"])
         if opened_at is not None and current.evaluated_at < opened_at:
             return False  # made before the exposure last opened: it backs nothing until evaluated again
-        if (str(current.entity_id), x["exposure_id"]) not in held_edges:
-            return False
+        evaluated = {target for evaluation, target in held_edges if evaluation == str(current.entity_id)}
+        if evaluated != {x["exposure_id"]}:
+            return False  # its edge is missing, or it also points at an exposure that is not its own
         return held_cites.get(str(current.entity_id), set()) == cites
 
 
@@ -336,7 +353,7 @@ def rationale(result: Rated, configuration: dict[str, Any]) -> str:
 
 def _rows(item: dict[str, Any]) -> int:
     """The rows one evaluation puts in a batch: the node, its EVALUATES edge, its citations and its removals."""
-    return 2 + len(item["cites"]) + len(item["removals"])
+    return 2 + len(item["cites"]) + len(item["removals"]) + len(item["strays"])
 
 
 def _chunks(changed: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
@@ -389,7 +406,10 @@ def _batch(chunk: list[dict[str, Any]], evaluated_at: str, part: int, parts: int
             entity["entity_id"] = origin["from_entity_id"]
             entity["entity_expected_version"] = current.entity.version
         nodes.append(
-            {"entity": entity, "node": {**evaluation_key(x, SCHEME), **item["fields"], "evaluated_at": evaluated_at}}
+            {
+                "entity": entity,
+                "node": {**evaluation_key(x, SCHEME), **item["fields"], **_UNSET, "evaluated_at": evaluated_at},
+            }
         )
         edges.append(
             {
@@ -419,6 +439,15 @@ def _batch(chunk: list[dict[str, Any]], evaluated_at: str, part: int, parts: int
                     },
                 }
             )
+        removals.extend(
+            {
+                "edge_type": EVALUATES_EDGE,
+                "from": {"entity_id": str(current.entity_id)},
+                "to": {"entity_id": target},
+                "reason": "a coalfire evaluation judges one exposure, and this is not it",
+            }
+            for target in item["strays"]
+        )
         removals.extend(
             {
                 "edge_type": METHOD_INPUT_EDGE,
