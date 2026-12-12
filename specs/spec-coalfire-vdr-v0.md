@@ -63,7 +63,7 @@ What the plugin deliberately does not do: it does not decide which exposures exi
 | req-coalfire-vdr-finding | [Exposure Walk-Through](#exposure-walk-through) | Implemented | The `coalfire-finding` `module` Search runner: one exposure as a breakdown and as the ordered steps of its rating. |
 | req-coalfire-vdr-panel-finding | [The Finding Panel](#the-finding-panel) | Implemented | The `coalfire_finding` panel type that shows the breakdown and the steps. |
 | req-coalfire-vdr-examples | [The Paper's Examples](#the-papers-examples) | Implemented | The paper's four worked examples as tests of the rating. |
-| req-coalfire-vdr-nongoals | [v0 Non-Goals](#v0-non-goals) | Proposed | What this version does not build. |
+| req-coalfire-vdr-nongoals | [v0 Non-Goals](#v0-non-goals) | Implemented | What this version does not build. |
 | req-coalfire-vdr-cvss4 | [CVSS 4.0](#v0-non-goals) | Backlog | Scoring a CVSS 4.0 vector; the paper cites v3.1 only. |
 | req-coalfire-vdr-reduction | [Reduction History](#v0-non-goals) | Backlog | The paper's documentation fields for a rating's reduction history and next planned reduction. |
 | req-coalfire-vdr-exploitability | [LEV And IRV](#v0-non-goals) | Backlog | Setting likely exploitable or internet reachable; waits on a rule from Coalfire. |
@@ -434,11 +434,13 @@ The paper works four examples. They are the acceptance test of the method. The p
 ----
 RID: `req-coalfire-vdr-nongoals`
 
-Status: `Proposed`
+Status: `Implemented`
 
 This version does not: score CVSS 4.0 vectors, which are rated with the configured level (`req-coalfire-vdr-cvss4`); keep the paper's reduction history or next planned reduction beyond what the grid's history of an evaluation already records (`req-coalfire-vdr-reduction`); set likely exploitable or internet reachable (`req-coalfire-vdr-exploitability`); report or refuse unclassified assets beyond naming them in the rows (`req-coalfire-vdr-preclassify`); check that a criticality's basis does not restate the security requirements; ship pages or sample data, which belong to the product that installs the plugin; or change `fedramp_20x_vdr`, `stackarmor_vdr` or any other plugin.
 
 ## Model catalog
+
+Superseded by the manifest as of v0.1.0: `tap-plugin.toml` lists the models and edges, and the classes describe themselves. The rows below keep only why each type exists.
 
 | Model | Entity type | Category | Rationale |
 | --- | --- | --- | --- |
