@@ -192,3 +192,11 @@ def test_the_module_imports_nothing_from_django_or_the_grid() -> None:
         for alias in node.names
     }
     assert imported <= {"__future__", "math", "dataclasses"}
+
+
+@pytest.mark.spec("req-coalfire-vdr-score-1")
+def test_the_base_score_alone_is_the_score_beside_the_environmental_one() -> None:
+    vector = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+    assert cvss.base_score(vector, None) == environmental_score(vector, None, "CR:L").base_score == 9.8
+    with pytest.raises(Unscorable):
+        cvss.base_score(None, None)
