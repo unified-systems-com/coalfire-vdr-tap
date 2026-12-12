@@ -57,6 +57,12 @@
         "plugin": "fedramp_20x_vdr",
         "enabled": true,
         "note": "The timeframe rows the deadline reads."
+      },
+      {
+        "type": "seed-plugin",
+        "plugin": "coalfire_vdr",
+        "enabled": true,
+        "note": "The calibration cells and the effect-level rows the rating reads."
       }
     ]
   }

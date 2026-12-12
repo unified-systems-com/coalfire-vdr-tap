@@ -1,0 +1,862 @@
+{
+  "edges": {
+    "STAMPS_HOST_GROUP__coalfire_vdr": [
+      {
+        "definition": {
+          "endpoint_rules": {
+            "sources": [
+              "coalfire_vdr__agency_scope",
+              "coalfire_vdr__coalfire_criticality",
+              "coalfire_vdr__environmental_metrics"
+            ],
+            "targets": [
+              "computing_core__host_group"
+            ]
+          },
+          "event_time": null,
+          "identity": {
+            "discriminators": []
+          },
+          "property_rules": null
+        },
+        "fingerprint": "e3f5eda83a9d7b508db1a988021fc03fda404105e2ffa2d4dd727f4d4dc44bf4",
+        "version": 1
+      }
+    ],
+    "STAMPS_HOST__coalfire_vdr": [
+      {
+        "definition": {
+          "endpoint_rules": {
+            "sources": [
+              "coalfire_vdr__agency_scope",
+              "coalfire_vdr__coalfire_criticality",
+              "coalfire_vdr__environmental_metrics"
+            ],
+            "targets": [
+              "computing_core__host"
+            ]
+          },
+          "event_time": null,
+          "identity": {
+            "discriminators": []
+          },
+          "property_rules": null
+        },
+        "fingerprint": "60ca64439b77662c299b18f5457fe755f3424fe78b6e4fad05df5c3f770ffdfd",
+        "version": 1
+      }
+    ],
+    "STAMPS_PROGRAM__coalfire_vdr": [
+      {
+        "definition": {
+          "endpoint_rules": {
+            "sources": [
+              "coalfire_vdr__agency_scope",
+              "coalfire_vdr__coalfire_criticality",
+              "coalfire_vdr__environmental_metrics"
+            ],
+            "targets": [
+              "computing_core__program"
+            ]
+          },
+          "event_time": null,
+          "identity": {
+            "discriminators": []
+          },
+          "property_rules": null
+        },
+        "fingerprint": "8b6fa7fc4e1df5e6a6505e59c2ec42ac3483cfd22f1fbc59d63a19b594e8ac7a",
+        "version": 1
+      }
+    ]
+  },
+  "format": 1,
+  "nodes": {
+    "coalfire_vdr__agency_scope": [
+      {
+        "definition": {
+          "constraints": [],
+          "edge_rules": {
+            "inbound": [
+              {
+                "edges": [
+                  {
+                    "type": "CITES_INPUT__fedramp_20x_vdr"
+                  }
+                ],
+                "nodes": [
+                  {
+                    "type": "fedramp_20x_vdr__vdr_evaluation"
+                  }
+                ]
+              }
+            ],
+            "outbound": [
+              {
+                "edges": [
+                  {
+                    "type": "STAMPS_HOST_GROUP__coalfire_vdr"
+                  }
+                ],
+                "nodes": [
+                  {
+                    "type": "computing_core__host_group"
+                  }
+                ]
+              },
+              {
+                "edges": [
+                  {
+                    "type": "STAMPS_HOST__coalfire_vdr"
+                  }
+                ],
+                "nodes": [
+                  {
+                    "type": "computing_core__host"
+                  }
+                ]
+              },
+              {
+                "edges": [
+                  {
+                    "type": "STAMPS_PROGRAM__coalfire_vdr"
+                  }
+                ],
+                "nodes": [
+                  {
+                    "type": "computing_core__program"
+                  }
+                ]
+              }
+            ]
+          },
+          "event_time": {
+            "shape": "none"
+          },
+          "fields": {
+            "id": {
+              "null": false,
+              "primary_key": true,
+              "type": "BigAutoField"
+            },
+            "rationale": {
+              "null": false,
+              "type": "TextField"
+            },
+            "scope": {
+              "max_length": 16,
+              "null": false,
+              "type": "CharField"
+            },
+            "source": {
+              "max_length": 128,
+              "null": false,
+              "type": "CharField"
+            },
+            "stamp_key": {
+              "max_length": 512,
+              "null": false,
+              "type": "CharField"
+            }
+          },
+          "key": [
+            "source",
+            "stamp_key"
+          ],
+          "service_schema": {
+            "create_required": [
+              "rationale",
+              "scope",
+              "source",
+              "stamp_key"
+            ],
+            "fields": {
+              "rationale": {
+                "pattern": "\\S",
+                "type": "string"
+              },
+              "scope": {
+                "enum": [
+                  "one",
+                  "more_than_one"
+                ],
+                "type": "string"
+              },
+              "source": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "stamp_key": {
+                "maxLength": 512,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "validation": {
+              "rationale": {
+                "schema": {
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                "validation": "jsonschema"
+              },
+              "scope": {
+                "schema": {
+                  "enum": [
+                    "one",
+                    "more_than_one"
+                  ],
+                  "type": "string"
+                },
+                "validation": "jsonschema"
+              },
+              "source": {
+                "schema": {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "validation": "jsonschema"
+              },
+              "stamp_key": {
+                "schema": {
+                  "maxLength": 512,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "validation": "jsonschema"
+              }
+            }
+          }
+        },
+        "fingerprint": "915f5743539539c33e67f6af374ab4ebed5b2cabb4162385562ffd0a17eb4b69",
+        "version": 1
+      }
+    ],
+    "coalfire_vdr__calibration_cell": [
+      {
+        "definition": {
+          "constraints": [],
+          "edge_rules": {
+            "inbound": [
+              {
+                "edges": [
+                  {
+                    "type": "CITES_INPUT__fedramp_20x_vdr"
+                  }
+                ],
+                "nodes": [
+                  {
+                    "type": "fedramp_20x_vdr__vdr_evaluation"
+                  }
+                ]
+              }
+            ],
+            "outbound": []
+          },
+          "event_time": {
+            "shape": "none"
+          },
+          "fields": {
+            "criticality": {
+              "max_length": 8,
+              "null": false,
+              "type": "CharField"
+            },
+            "effect": {
+              "max_length": 12,
+              "null": false,
+              "type": "CharField"
+            },
+            "id": {
+              "null": false,
+              "primary_key": true,
+              "type": "BigAutoField"
+            },
+            "severity_band": {
+              "max_length": 8,
+              "null": false,
+              "type": "CharField"
+            }
+          },
+          "key": [
+            "criticality",
+            "severity_band"
+          ],
+          "service_schema": {
+            "create_required": [
+              "criticality",
+              "effect",
+              "severity_band"
+            ],
+            "fields": {
+              "criticality": {
+                "enum": [
+                  "low",
+                  "moderate",
+                  "high"
+                ],
+                "type": "string"
+              },
+              "effect": {
+                "enum": [
+                  "minimal",
+                  "narrow",
+                  "disruptive",
+                  "debilitating"
+                ],
+                "type": "string"
+              },
+              "severity_band": {
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "critical"
+                ],
+                "type": "string"
+              }
+            },
+            "validation": {
+              "criticality": {
+                "schema": {
+                  "enum": [
+                    "low",
+                    "moderate",
+                    "high"
+                  ],
+                  "type": "string"
+                },
+                "validation": "jsonschema"
+              },
+              "effect": {
+                "schema": {
+                  "enum": [
+                    "minimal",
+                    "narrow",
+                    "disruptive",
+                    "debilitating"
+                  ],
+                  "type": "string"
+                },
+                "validation": "jsonschema"
+              },
+              "severity_band": {
+                "schema": {
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "critical"
+                  ],
+                  "type": "string"
+                },
+                "validation": "jsonschema"
+              }
+            }
+          }
+        },
+        "fingerprint": "a56b5bce41739950aa64ea012bbc0ed9d157fbdb38380138bea9b957d33ca548",
+        "version": 1
+      }
+    ],
+    "coalfire_vdr__coalfire_criticality": [
+      {
+        "definition": {
+          "constraints": [],
+          "edge_rules": {
+            "inbound": [
+              {
+                "edges": [
+                  {
+                    "type": "CITES_INPUT__fedramp_20x_vdr"
+                  }
+                ],
+                "nodes": [
+                  {
+                    "type": "fedramp_20x_vdr__vdr_evaluation"
+                  }
+                ]
+              }
+            ],
+            "outbound": [
+              {
+                "edges": [
+                  {
+                    "type": "STAMPS_HOST_GROUP__coalfire_vdr"
+                  }
+                ],
+                "nodes": [
+                  {
+                    "type": "computing_core__host_group"
+                  }
+                ]
+              },
+              {
+                "edges": [
+                  {
+                    "type": "STAMPS_HOST__coalfire_vdr"
+                  }
+                ],
+                "nodes": [
+                  {
+                    "type": "computing_core__host"
+                  }
+                ]
+              },
+              {
+                "edges": [
+                  {
+                    "type": "STAMPS_PROGRAM__coalfire_vdr"
+                  }
+                ],
+                "nodes": [
+                  {
+                    "type": "computing_core__program"
+                  }
+                ]
+              }
+            ]
+          },
+          "event_time": {
+            "end": null,
+            "kind": "created",
+            "shape": "interval",
+            "start": "assigned_at"
+          },
+          "fields": {
+            "assigned_at": {
+              "null": true,
+              "type": "DateTimeField"
+            },
+            "assigned_by": {
+              "max_length": 255,
+              "null": true,
+              "type": "CharField"
+            },
+            "basis": {
+              "null": false,
+              "type": "TextField"
+            },
+            "id": {
+              "null": false,
+              "primary_key": true,
+              "type": "BigAutoField"
+            },
+            "level": {
+              "max_length": 8,
+              "null": false,
+              "type": "CharField"
+            },
+            "source": {
+              "max_length": 128,
+              "null": false,
+              "type": "CharField"
+            },
+            "stamp_key": {
+              "max_length": 512,
+              "null": false,
+              "type": "CharField"
+            }
+          },
+          "key": [
+            "source",
+            "stamp_key"
+          ],
+          "service_schema": {
+            "create_required": [
+              "basis",
+              "level",
+              "source",
+              "stamp_key"
+            ],
+            "fields": {
+              "assigned_at": {
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "assigned_by": {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "basis": {
+                "pattern": "\\S",
+                "type": "string"
+              },
+              "level": {
+                "enum": [
+                  "low",
+                  "moderate",
+                  "high"
+                ],
+                "type": "string"
+              },
+              "source": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "stamp_key": {
+                "maxLength": 512,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "validation": {
+              "assigned_at": {
+                "schema": {
+                  "format": "date-time",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "validation": "jsonschema"
+              },
+              "assigned_by": {
+                "schema": {
+                  "maxLength": 255,
+                  "minLength": 1,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "validation": "jsonschema"
+              },
+              "basis": {
+                "schema": {
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                "validation": "jsonschema"
+              },
+              "level": {
+                "schema": {
+                  "enum": [
+                    "low",
+                    "moderate",
+                    "high"
+                  ],
+                  "type": "string"
+                },
+                "validation": "jsonschema"
+              },
+              "source": {
+                "schema": {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "validation": "jsonschema"
+              },
+              "stamp_key": {
+                "schema": {
+                  "maxLength": 512,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "validation": "jsonschema"
+              }
+            }
+          }
+        },
+        "fingerprint": "0c6d4ee2ba52af30e7547ca6b3a3590a722bc78d583e5c9f52a8af9b0e12250b",
+        "version": 1
+      }
+    ],
+    "coalfire_vdr__effect_level": [
+      {
+        "definition": {
+          "constraints": [],
+          "edge_rules": {
+            "inbound": [
+              {
+                "edges": [
+                  {
+                    "type": "CITES_INPUT__fedramp_20x_vdr"
+                  }
+                ],
+                "nodes": [
+                  {
+                    "type": "fedramp_20x_vdr__vdr_evaluation"
+                  }
+                ]
+              }
+            ],
+            "outbound": []
+          },
+          "event_time": {
+            "shape": "none"
+          },
+          "fields": {
+            "effect": {
+              "max_length": 12,
+              "null": false,
+              "type": "CharField"
+            },
+            "id": {
+              "null": false,
+              "primary_key": true,
+              "type": "BigAutoField"
+            },
+            "level_more_than_one": {
+              "max_length": 2,
+              "null": false,
+              "type": "CharField"
+            },
+            "level_one_agency": {
+              "max_length": 2,
+              "null": false,
+              "type": "CharField"
+            }
+          },
+          "key": [
+            "effect"
+          ],
+          "service_schema": {
+            "create_required": [
+              "effect",
+              "level_more_than_one",
+              "level_one_agency"
+            ],
+            "fields": {
+              "effect": {
+                "enum": [
+                  "minimal",
+                  "narrow",
+                  "disruptive",
+                  "debilitating"
+                ],
+                "type": "string"
+              },
+              "level_more_than_one": {
+                "enum": [
+                  "N1",
+                  "N2",
+                  "N3",
+                  "N4",
+                  "N5"
+                ],
+                "type": "string"
+              },
+              "level_one_agency": {
+                "enum": [
+                  "N1",
+                  "N2",
+                  "N3",
+                  "N4",
+                  "N5"
+                ],
+                "type": "string"
+              }
+            },
+            "validation": {
+              "effect": {
+                "schema": {
+                  "enum": [
+                    "minimal",
+                    "narrow",
+                    "disruptive",
+                    "debilitating"
+                  ],
+                  "type": "string"
+                },
+                "validation": "jsonschema"
+              },
+              "level_more_than_one": {
+                "schema": {
+                  "enum": [
+                    "N1",
+                    "N2",
+                    "N3",
+                    "N4",
+                    "N5"
+                  ],
+                  "type": "string"
+                },
+                "validation": "jsonschema"
+              },
+              "level_one_agency": {
+                "schema": {
+                  "enum": [
+                    "N1",
+                    "N2",
+                    "N3",
+                    "N4",
+                    "N5"
+                  ],
+                  "type": "string"
+                },
+                "validation": "jsonschema"
+              }
+            }
+          }
+        },
+        "fingerprint": "f4fc471d45e148104973898a42f1cada563fa349596cdfd2e13c6bfa996f20f0",
+        "version": 1
+      }
+    ],
+    "coalfire_vdr__environmental_metrics": [
+      {
+        "definition": {
+          "constraints": [],
+          "edge_rules": {
+            "inbound": [
+              {
+                "edges": [
+                  {
+                    "type": "CITES_INPUT__fedramp_20x_vdr"
+                  }
+                ],
+                "nodes": [
+                  {
+                    "type": "fedramp_20x_vdr__vdr_evaluation"
+                  }
+                ]
+              }
+            ],
+            "outbound": [
+              {
+                "edges": [
+                  {
+                    "type": "STAMPS_HOST_GROUP__coalfire_vdr"
+                  }
+                ],
+                "nodes": [
+                  {
+                    "type": "computing_core__host_group"
+                  }
+                ]
+              },
+              {
+                "edges": [
+                  {
+                    "type": "STAMPS_HOST__coalfire_vdr"
+                  }
+                ],
+                "nodes": [
+                  {
+                    "type": "computing_core__host"
+                  }
+                ]
+              },
+              {
+                "edges": [
+                  {
+                    "type": "STAMPS_PROGRAM__coalfire_vdr"
+                  }
+                ],
+                "nodes": [
+                  {
+                    "type": "computing_core__program"
+                  }
+                ]
+              }
+            ]
+          },
+          "event_time": {
+            "shape": "none"
+          },
+          "fields": {
+            "id": {
+              "null": false,
+              "primary_key": true,
+              "type": "BigAutoField"
+            },
+            "metrics": {
+              "max_length": 128,
+              "null": false,
+              "type": "CharField"
+            },
+            "rationale": {
+              "null": false,
+              "type": "TextField"
+            },
+            "source": {
+              "max_length": 128,
+              "null": false,
+              "type": "CharField"
+            },
+            "stamp_key": {
+              "max_length": 512,
+              "null": false,
+              "type": "CharField"
+            }
+          },
+          "key": [
+            "source",
+            "stamp_key"
+          ],
+          "service_schema": {
+            "create_required": [
+              "metrics",
+              "rationale",
+              "source",
+              "stamp_key"
+            ],
+            "fields": {
+              "metrics": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "rationale": {
+                "pattern": "\\S",
+                "type": "string"
+              },
+              "source": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "stamp_key": {
+                "maxLength": 512,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "validation": {
+              "metrics": {
+                "validation": "function"
+              },
+              "rationale": {
+                "schema": {
+                  "pattern": "\\S",
+                  "type": "string"
+                },
+                "validation": "jsonschema"
+              },
+              "source": {
+                "schema": {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "validation": "jsonschema"
+              },
+              "stamp_key": {
+                "schema": {
+                  "maxLength": 512,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "validation": "jsonschema"
+              }
+            }
+          }
+        },
+        "fingerprint": "ce313f49c99f45976ebdb02e89a0b487e3c90afe3443ea6faad9e3f969defb14",
+        "version": 1
+      }
+    ]
+  }
+}

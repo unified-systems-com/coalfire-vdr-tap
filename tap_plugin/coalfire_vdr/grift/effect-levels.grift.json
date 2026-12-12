@@ -1,0 +1,89 @@
+{
+  "metadata": {
+    "grift_version": "1",
+    "spine_version": 2,
+    "type_versions": {
+      "batch": 2,
+      "coalfire_vdr__effect_level": 1
+    }
+  },
+  "_reserved": {},
+  "batches": [
+    {
+      "batch_entity": {
+        "entity_id": "01a26796-c1e8-77d5-aa14-3ce720cfcad9",
+        "entity_type": "batch",
+        "name": "Coalfire VDR Effect Level Table v0.1.0",
+        "dimensions": {}
+      },
+      "batch_node": {
+        "source": "plugins.coalfire_vdr.grift.effect-levels",
+        "name": "Coalfire VDR Effect Level Table v0.1.0",
+        "description": "Seeds the four rows of FedRAMP's table from customer effect to Potential Agency Impact level (rule VER-EVA-EPA, reproduced as Figure 2 of Coalfire's PAIN whitepaper): the N-level when one agency is affected and when more than one is. The batch imports once. See specs/spec-coalfire-vdr-v0.md (req-coalfire-vdr-effect-levels)."
+      },
+      "nodes": [
+        {
+          "entity": {
+            "entity_id": "01a26796-c239-7cb3-b0c9-4e78c131f41f",
+            "entity_type": "coalfire_vdr__effect_level",
+            "name": "minimal: N1 for one agency, N1 for more than one",
+            "dimensions": {
+              "fedramp.rule": "vdr"
+            }
+          },
+          "node": {
+            "effect": "minimal",
+            "level_one_agency": "N1",
+            "level_more_than_one": "N1"
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a26796-c28a-7e40-8c47-bbdf4e4e1d86",
+            "entity_type": "coalfire_vdr__effect_level",
+            "name": "narrow: N2 for one agency, N2 for more than one",
+            "dimensions": {
+              "fedramp.rule": "vdr"
+            }
+          },
+          "node": {
+            "effect": "narrow",
+            "level_one_agency": "N2",
+            "level_more_than_one": "N2"
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a26796-c2d8-7cb8-9ca7-b1ccf2ed1acc",
+            "entity_type": "coalfire_vdr__effect_level",
+            "name": "disruptive: N3 for one agency, N4 for more than one",
+            "dimensions": {
+              "fedramp.rule": "vdr"
+            }
+          },
+          "node": {
+            "effect": "disruptive",
+            "level_one_agency": "N3",
+            "level_more_than_one": "N4"
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a26796-c325-7f3d-8532-6c8c21534328",
+            "entity_type": "coalfire_vdr__effect_level",
+            "name": "debilitating: N4 for one agency, N5 for more than one",
+            "dimensions": {
+              "fedramp.rule": "vdr"
+            }
+          },
+          "node": {
+            "effect": "debilitating",
+            "level_one_agency": "N4",
+            "level_more_than_one": "N5"
+          }
+        }
+      ],
+      "edges": []
+    }
+  ]
+}

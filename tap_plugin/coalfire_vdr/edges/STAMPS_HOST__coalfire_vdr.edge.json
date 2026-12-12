@@ -1,0 +1,19 @@
+{
+  "slug": "STAMPS_HOST__coalfire_vdr",
+  "name": "Stamps Host",
+  "description": "A Coalfire method stamp (a criticality, a set of CVSS Environmental metrics or an agency scope) describes a host, so it speaks for everything on the host and a host with no program the grid names can still be stamped. The three stamp types are this plugin's own and are the only sources; the target type belongs to computing_core, which this plugin depends on. Which stamp decides an exposure is the order program, then host, then host group (req-coalfire-vdr-resolution).",
+  "sources": [
+    "coalfire_vdr__coalfire_criticality",
+    "coalfire_vdr__environmental_metrics",
+    "coalfire_vdr__agency_scope"
+  ],
+  "targets": [
+    "computing_core__host"
+  ],
+  "identity": {
+    "discriminators": []
+  },
+  "default_dimensions": {
+    "fedramp.rule": "vdr"
+  }
+}

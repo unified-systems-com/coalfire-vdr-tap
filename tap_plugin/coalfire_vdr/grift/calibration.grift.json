@@ -1,0 +1,209 @@
+{
+  "metadata": {
+    "grift_version": "1",
+    "spine_version": 2,
+    "type_versions": {
+      "batch": 2,
+      "coalfire_vdr__calibration_cell": 1
+    }
+  },
+  "_reserved": {},
+  "batches": [
+    {
+      "batch_entity": {
+        "entity_id": "01a26796-bdaa-7c7d-963f-0bfc47bb0e81",
+        "entity_type": "batch",
+        "name": "Coalfire VDR Calibration Table v0.1.0",
+        "dimensions": {}
+      },
+      "batch_node": {
+        "source": "plugins.coalfire_vdr.grift.calibration",
+        "name": "Coalfire VDR Calibration Table v0.1.0",
+        "description": "Seeds the twelve cells of the calibration table of Coalfire's PAIN whitepaper (September 2026, Figure 3): the customer effect for each asset criticality and each CVSS Environmental severity band. The batch imports once; a cell a provider edits afterwards is not overwritten. See specs/spec-coalfire-vdr-v0.md (req-coalfire-vdr-calibration)."
+      },
+      "nodes": [
+        {
+          "entity": {
+            "entity_id": "01a26796-be1e-76fc-a679-d73fb9b4fb5b",
+            "entity_type": "coalfire_vdr__calibration_cell",
+            "name": "high criticality, low severity: narrow",
+            "dimensions": {
+              "fedramp.rule": "vdr"
+            }
+          },
+          "node": {
+            "criticality": "high",
+            "severity_band": "low",
+            "effect": "narrow"
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a26796-be82-7080-a1d1-c21d46ef222b",
+            "entity_type": "coalfire_vdr__calibration_cell",
+            "name": "high criticality, medium severity: disruptive",
+            "dimensions": {
+              "fedramp.rule": "vdr"
+            }
+          },
+          "node": {
+            "criticality": "high",
+            "severity_band": "medium",
+            "effect": "disruptive"
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a26796-bed0-78a1-8aad-afbf009d9ebd",
+            "entity_type": "coalfire_vdr__calibration_cell",
+            "name": "high criticality, high severity: disruptive",
+            "dimensions": {
+              "fedramp.rule": "vdr"
+            }
+          },
+          "node": {
+            "criticality": "high",
+            "severity_band": "high",
+            "effect": "disruptive"
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a26796-bf1f-75d1-9ce6-a0c28c3ed728",
+            "entity_type": "coalfire_vdr__calibration_cell",
+            "name": "high criticality, critical severity: debilitating",
+            "dimensions": {
+              "fedramp.rule": "vdr"
+            }
+          },
+          "node": {
+            "criticality": "high",
+            "severity_band": "critical",
+            "effect": "debilitating"
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a26796-bf6f-79e7-91c5-f72b81d52720",
+            "entity_type": "coalfire_vdr__calibration_cell",
+            "name": "moderate criticality, low severity: minimal",
+            "dimensions": {
+              "fedramp.rule": "vdr"
+            }
+          },
+          "node": {
+            "criticality": "moderate",
+            "severity_band": "low",
+            "effect": "minimal"
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a26796-bfbf-77c5-b2de-9a18880d8b39",
+            "entity_type": "coalfire_vdr__calibration_cell",
+            "name": "moderate criticality, medium severity: narrow",
+            "dimensions": {
+              "fedramp.rule": "vdr"
+            }
+          },
+          "node": {
+            "criticality": "moderate",
+            "severity_band": "medium",
+            "effect": "narrow"
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a26796-c00e-754a-a4b2-ced33c1c2d86",
+            "entity_type": "coalfire_vdr__calibration_cell",
+            "name": "moderate criticality, high severity: disruptive",
+            "dimensions": {
+              "fedramp.rule": "vdr"
+            }
+          },
+          "node": {
+            "criticality": "moderate",
+            "severity_band": "high",
+            "effect": "disruptive"
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a26796-c05f-7108-9bfb-f344cb896eed",
+            "entity_type": "coalfire_vdr__calibration_cell",
+            "name": "moderate criticality, critical severity: disruptive",
+            "dimensions": {
+              "fedramp.rule": "vdr"
+            }
+          },
+          "node": {
+            "criticality": "moderate",
+            "severity_band": "critical",
+            "effect": "disruptive"
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a26796-c0ae-7a64-9212-4a7edb48b306",
+            "entity_type": "coalfire_vdr__calibration_cell",
+            "name": "low criticality, low severity: minimal",
+            "dimensions": {
+              "fedramp.rule": "vdr"
+            }
+          },
+          "node": {
+            "criticality": "low",
+            "severity_band": "low",
+            "effect": "minimal"
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a26796-c0fd-7d97-b151-204d57a81f8c",
+            "entity_type": "coalfire_vdr__calibration_cell",
+            "name": "low criticality, medium severity: minimal",
+            "dimensions": {
+              "fedramp.rule": "vdr"
+            }
+          },
+          "node": {
+            "criticality": "low",
+            "severity_band": "medium",
+            "effect": "minimal"
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a26796-c14c-751d-b162-21a40c3910ab",
+            "entity_type": "coalfire_vdr__calibration_cell",
+            "name": "low criticality, high severity: narrow",
+            "dimensions": {
+              "fedramp.rule": "vdr"
+            }
+          },
+          "node": {
+            "criticality": "low",
+            "severity_band": "high",
+            "effect": "narrow"
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a26796-c19b-7555-bb5d-e8ec3423c953",
+            "entity_type": "coalfire_vdr__calibration_cell",
+            "name": "low criticality, critical severity: narrow",
+            "dimensions": {
+              "fedramp.rule": "vdr"
+            }
+          },
+          "node": {
+            "criticality": "low",
+            "severity_band": "critical",
+            "effect": "narrow"
+          }
+        }
+      ],
+      "edges": []
+    }
+  ]
+}

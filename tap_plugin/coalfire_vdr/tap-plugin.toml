@@ -14,7 +14,25 @@ depends_on = [
 [fips]
 status = "compatible"
 
+# The method's own types: three stamps on an asset and its two tables (specs/spec-coalfire-vdr-v0.md).
+[models]
+coalfire_vdr__coalfire_criticality = "tap_plugin.coalfire_vdr.models.coalfire_criticality.CoalfireCriticality"
+coalfire_vdr__environmental_metrics = "tap_plugin.coalfire_vdr.models.environmental_metrics.EnvironmentalMetrics"
+coalfire_vdr__agency_scope = "tap_plugin.coalfire_vdr.models.agency_scope.AgencyScope"
+coalfire_vdr__calibration_cell = "tap_plugin.coalfire_vdr.models.calibration_cell.CalibrationCell"
+coalfire_vdr__effect_level = "tap_plugin.coalfire_vdr.models.effect_level.EffectLevel"
+
+[edges]
+STAMPS_PROGRAM__coalfire_vdr = "edges/STAMPS_PROGRAM__coalfire_vdr.edge.json"
+STAMPS_HOST__coalfire_vdr = "edges/STAMPS_HOST__coalfire_vdr.edge.json"
+STAMPS_HOST_GROUP__coalfire_vdr = "edges/STAMPS_HOST_GROUP__coalfire_vdr.edge.json"
+
+# The paper's calibration (its Figure 3) and FedRAMP's effect-to-level table (its Figure 2).
+[grift]
+calibration = "grift/calibration.grift.json"
+effect_levels = "grift/effect-levels.grift.json"
+
 [[boot.records]]
 name = "ci"
 description = "RESERVED NAME (req-boot-bootstrap-ci-record): the stack this plugin's own tests run in — depends_on closure + self, offline, credential-free. The consumer flips self to editable."
-sha256 = "74e2b7f74e102b58279e8fe81d949c6f40da6966c7d0468735ec346c33e4a1c9"
+sha256 = "ddd87e028c036d95ef785340ed58dea6173ce262b53d0a43bc94a34b8c696aad"

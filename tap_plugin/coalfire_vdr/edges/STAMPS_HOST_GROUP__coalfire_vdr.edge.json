@@ -1,0 +1,19 @@
+{
+  "slug": "STAMPS_HOST_GROUP__coalfire_vdr",
+  "name": "Stamps Host Group",
+  "description": "A Coalfire method stamp (a criticality, a set of CVSS Environmental metrics or an agency scope) describes a group of hosts managed together, such as an autoscaling group, so one stamp covers every member host, including ones added later. The three stamp types are this plugin's own and are the only sources; the target type belongs to computing_core, which this plugin depends on. Which stamp decides an exposure is the order program, then host, then host group (req-coalfire-vdr-resolution).",
+  "sources": [
+    "coalfire_vdr__coalfire_criticality",
+    "coalfire_vdr__environmental_metrics",
+    "coalfire_vdr__agency_scope"
+  ],
+  "targets": [
+    "computing_core__host_group"
+  ],
+  "identity": {
+    "discriminators": []
+  },
+  "default_dimensions": {
+    "fedramp.rule": "vdr"
+  }
+}
