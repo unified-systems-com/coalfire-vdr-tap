@@ -216,7 +216,7 @@ Model `tap_plugin/coalfire_vdr/models/calibration_cell.py`, entity type `coalfir
 | --- | --- | :---: | --- | --- |
 | req-coalfire-vdr-calibration-1 | Twelve Cells | Implemented | The bundle holds exactly the twelve cells above. | Compared with the paper's Figure 3. |
 | req-coalfire-vdr-calibration-2 | Values Closed | Implemented | A cell with a criticality, band or effect outside the lists is refused. | |
-| req-coalfire-vdr-calibration-3 | Read From The Grid | Implemented | The rating reads the cells from the grid; no cell value is a constant in code. A missing cell fails the run and names the cell. | |
+| req-coalfire-vdr-calibration-3 | Read From The Grid | Implemented | The rating reads the cells from the grid; no cell value is a constant in code. Both tables are checked whole before anything is rated: a missing cell or effect row fails the run and is named, whether or not an exposure would have needed it, and a Search refuses with the same message. | |
 
 ### Effect Level Table
 ----

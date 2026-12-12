@@ -17,9 +17,9 @@ from tap_plugin.compliance_core.models.compliance_vulnerability import Complianc
 from tap_grid.gryphon import read_scope
 
 from .cvss import Score, Unscorable, base_score, environmental_score
-from .models.calibration_cell import CalibrationCell
+from .models.calibration_cell import SEVERITY_BANDS, CalibrationCell
 from .models.effect_level import EffectLevel
-from .rating import Rating, RatingError, rate
+from .rating import CRITICALITIES, EFFECTS, Rating, RatingError, rate
 from .resolution import Resolved, StampIndex, load_stamps, resolve, row_programs
 
 
@@ -59,7 +59,8 @@ class Rated:
 
 
 def load_tables(*, db_alias: str = "default") -> Tables:
-    """Read the calibration cells and the effect rows from the grid (`req-coalfire-vdr-calibration-3`)."""
+    """Read the calibration cells and the effect rows from the grid, and refuse an incomplete table by naming what
+    is missing (`req-coalfire-vdr-calibration-3`)."""
     scope = read_scope.DEFAULT_SCOPE
     calibration: dict[tuple[str, str], str] = {}
     cell_ids: dict[tuple[str, str], str] = {}
@@ -72,6 +73,17 @@ def load_tables(*, db_alias: str = "default") -> Tables:
     for row in read_scope.node_relation(scope, EffectLevel, db_alias=db_alias):
         effect_levels[row.effect] = {"one": row.level_one_agency, "more_than_one": row.level_more_than_one}
         effect_ids[row.effect] = str(row.entity_id)
+    # Both tables are checked whole, before anything is rated: a missing row fails the run and is named, whether or
+    # not an exposure on the grid today would have needed it (`req-coalfire-vdr-calibration-3`).
+    absent = [
+        f"the calibration cell for criticality {criticality}, band {band}"
+        for criticality in CRITICALITIES
+        for band in SEVERITY_BANDS
+        if (criticality, band) not in calibration
+    ]
+    absent += [f"the effect level row for effect {effect}" for effect in EFFECTS if effect not in effect_levels]
+    if absent:
+        raise RatingError(f"the tables on the grid are incomplete: {'; '.join(absent)} is missing")
     return Tables(calibration=calibration, cell_ids=cell_ids, effect_levels=effect_levels, effect_ids=effect_ids)
 
 
