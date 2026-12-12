@@ -4,11 +4,19 @@ from tap_plugins.base import TapPluginConfig
 
 
 class CoalfireVdrConfig(TapPluginConfig):
-    """The method plugin: its stamps and tables, and the action that records its result."""
+    """The method plugin: its stamps and tables, the action that records its result, and the Searches and panel that explain it."""
 
     def ready(self) -> None:
         # Base ready() loads tap-plugin.toml and registers what the manifest declares.
         super().ready()
+
+        # The finding walk-through panel type (req-coalfire-vdr-panel-finding). Registered in ready(), after every
+        # app has loaded.
+        from tap_plugin.coalfire_vdr.panels.finding import CoalfireFindingPanelType
+
+        from tap_web.registry import panel_type_registry
+
+        panel_type_registry.register(CoalfireFindingPanelType.slug, CoalfireFindingPanelType)
 
         # The evaluation action (req-coalfire-vdr-eval): the method's N-level for every open exposure as a
         # vdr_evaluation of scheme `coalfire`, and the registration that binds the scheme to it.

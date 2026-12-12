@@ -1,0 +1,35 @@
+<div class="tap-panel tap-panel--cf-finding">
+    {% if not panel.config.hide_header %}{% include "tap_web/panel_header.html" %}{% endif %}
+    {% if state == "bad_config" %}
+    <p class="cf-find-empty">Panel config invalid: {{ detail }}</p>
+    {% elif state == "failed" %}
+    <p class="cf-find-empty">The walk-through could not be read.</p>
+    {% elif state == "not_found" %}
+    <p class="cf-find-empty">No open exposure matches this finding, component and owner.</p>
+    {% elif part == "breakdown" %}
+    <div class="cf-find-breakdown">
+        {% for line in breakdown %}
+        <p class="cf-find-line"><span class="cf-find-line__label">{{ line.label }}</span> {% if line.step %}<a class="cf-find-line__value" href="#step-{{ line.step }}">{{ line.value|default:"none" }}</a>{% else %}<span class="cf-find-line__value">{{ line.value|default:"none" }}</span>{% endif %}{% if line.assumed %} <span class="cf-find-flag">not from a stamp</span>{% endif %}</p>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="cf-find-walk">
+        {% for step in steps %}
+        <section class="cf-find-step" id="{{ step.anchor }}">
+            <div class="cf-find-step__desc">
+                <h3 class="cf-find-step__title"><span class="cf-find-step__n">{{ step.number }}</span> {{ step.title }}</h3>
+                <p class="cf-find-step__summary">{{ step.summary }}</p>
+                {% if step.missing %}<p class="cf-find-step__missing">Missing input: {{ step.missing }}</p>{% endif %}
+                <details class="cf-find-step__more"><summary>More</summary><p>{{ step.detail }}</p></details>
+            </div>
+            <div class="cf-find-step__values">
+                {% for item in step.inputs %}<p class="cf-find-val"><span class="cf-find-val__label">{{ item.label }}</span> <span class="cf-find-val__value">{{ item.value|default:"none" }}</span></p>{% endfor %}
+                {% if step.results %}<div class="cf-find-results">
+                {% for item in step.results %}<p class="cf-find-val cf-find-val--result"><span class="cf-find-val__label">{{ item.label }}</span> <span class="cf-find-val__value">{{ item.value|default:"none" }}</span></p>{% endfor %}
+                </div>{% endif %}
+            </div>
+        </section>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>

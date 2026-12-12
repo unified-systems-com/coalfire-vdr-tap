@@ -59,10 +59,10 @@ What the plugin deliberately does not do: it does not decide which exposures exi
 | req-coalfire-vdr-score | [Environmental Score](#environmental-score) | Implemented | The CVSS 3.0 and 3.1 Environmental score and its severity band, as a pure function. |
 | req-coalfire-vdr-rating | [The Rating](#the-rating) | Implemented | The pure function from the resolved inputs and the tables to the effect and N-level, or to the configured level with the missing input named. |
 | req-coalfire-vdr-eval | [Evaluation Action](#evaluation-action) | Implemented | The `coalfire_eval` CARES action: the method's result for every open exposure as a `vdr_evaluation` of scheme `coalfire`, and its run configuration. |
-| req-coalfire-vdr-search | [The Searches](#the-searches) | Proposed | The `coalfire-pain`, `coalfire-assets` and `coalfire-summary` `module` Search runners. |
-| req-coalfire-vdr-finding | [Exposure Walk-Through](#exposure-walk-through) | Proposed | The `coalfire-finding` `module` Search runner: one exposure as a breakdown and as the ordered steps of its rating. |
-| req-coalfire-vdr-panel-finding | [The Finding Panel](#the-finding-panel) | Proposed | The `coalfire_finding` panel type that shows the breakdown and the steps. |
-| req-coalfire-vdr-examples | [The Paper's Examples](#the-papers-examples) | In Development | The paper's four worked examples as tests of the rating. |
+| req-coalfire-vdr-search | [The Searches](#the-searches) | Implemented | The `coalfire-pain`, `coalfire-assets` and `coalfire-summary` `module` Search runners. |
+| req-coalfire-vdr-finding | [Exposure Walk-Through](#exposure-walk-through) | Implemented | The `coalfire-finding` `module` Search runner: one exposure as a breakdown and as the ordered steps of its rating. |
+| req-coalfire-vdr-panel-finding | [The Finding Panel](#the-finding-panel) | Implemented | The `coalfire_finding` panel type that shows the breakdown and the steps. |
+| req-coalfire-vdr-examples | [The Paper's Examples](#the-papers-examples) | Implemented | The paper's four worked examples as tests of the rating. |
 | req-coalfire-vdr-nongoals | [v0 Non-Goals](#v0-non-goals) | Proposed | What this version does not build. |
 | req-coalfire-vdr-cvss4 | [CVSS 4.0](#v0-non-goals) | Backlog | Scoring a CVSS 4.0 vector; the paper cites v3.1 only. |
 | req-coalfire-vdr-reduction | [Reduction History](#v0-non-goals) | Backlog | The paper's documentation fields for a rating's reduction history and next planned reduction. |
@@ -343,7 +343,7 @@ It draws one `CITES_INPUT` edge with `factors: ["pain"]` to each record the leve
 ----
 RID: `req-coalfire-vdr-search`
 
-Status: `Proposed`
+Status: `Implemented`
 
 A page shows the method's rows with every intermediate, computed when the page loads, so a reader sees how each level was reached and not only the stored level.
 
@@ -353,27 +353,27 @@ Three `module` Search runners in `tap_plugin/coalfire_vdr/searches/pain.py`, reg
 
 | Runner | Returns |
 | --- | --- |
-| `coalfire-pain` | One row per open exposure: finding, vulnerability, component, owner, host and container; the record of `rate`; the stored evaluation's `pain` and `evaluated_at` for scheme `coalfire`, or null when none exists, and `stored_differs`, true when the stored level is not the level just computed; each deciding stamp's source and the level it was found at; the deadline hours for the class and the level, from the base's `deadline_hours`. Optional `entity_id` limits it to one finding. |
+| `coalfire-pain` | One row per open exposure: finding, vulnerability, component, owner, host and container; the record of `rate`; the stored evaluation's `pain` and `evaluated_at` for scheme `coalfire`, or null when none exists, and `stored_differs`, true when the stored level is not the level just computed; each deciding stamp's source and the level it was found at; the deadline hours for the class and the level, from the base's `deadline_hours`. Optional `entity_id` limits it to one finding. The method sets neither likely exploitable nor internet reachable, so the deadline is read in the base's worst column and the row names it (`exposure_column`). Optional `max_results` bounds the rows returned and the envelope says how many were left out; with none, every row is returned. |
 | `coalfire-assets` | One row per stamped program, host or host group: its criticality and basis, its Environmental metrics and rationale, its agency scope, and which are missing. |
-| `coalfire-summary` | Counts of the `coalfire-pain` rows by N-level, by effect and by missing input, as `view` values for charts and cards. |
+| `coalfire-summary` | Counts of the `coalfire-pain` rows, by the required input `view`: `by_pain` (each N-level), `by_effect` (each effect, and `none` for rows rated with the configured level) or `by_missing` (each combination of missing inputs that occurs, and `none`). Each row is `key`, `rows` and `percent`. |
 
 #### Acceptance Criteria
 
 | ACID | Title | Status | Description | Notes |
 | --- | --- | :---: | --- | --- |
-| req-coalfire-vdr-search-1 | Same Answer As The Action | Proposed | Straight after a run, for every open exposure, the `pain` of the `coalfire-pain` row equals the `pain` the action wrote under the same configuration, and `stored_differs` is false. | |
-| req-coalfire-vdr-search-7 | A Stale Result Is Flagged | Proposed | After a deciding stamp, a table row or the configuration changes and before the action runs again, the row shows the newly computed level, the stored level and `stored_differs` true; an exposure with no stored evaluation shows null and true. | The Searches compute on read and the stored evaluation is what deadlines and reports use, so a row never shows one without the other. Raised in review of PR# 5. |
-| req-coalfire-vdr-search-2 | Both Scores Shown | Proposed | Every row carries the Base score and, when computed, the Environmental score and its vector. | |
-| req-coalfire-vdr-search-3 | Missing Is Named | Proposed | A row rated with the configured level names each missing input and the level's setting. | |
-| req-coalfire-vdr-search-4 | Required Inputs | Proposed | A run without `configuration_id`, or `coalfire-pain` without `fedramp_class`, is refused with the input named. | |
-| req-coalfire-vdr-search-5 | Stores Nothing | Proposed | No runner writes a node or an edge. | |
-| req-coalfire-vdr-search-6 | Summary Adds Up | Proposed | Each `coalfire-summary` view's counts sum to the number of `coalfire-pain` rows. | |
+| req-coalfire-vdr-search-1 | Same Answer As The Action | Implemented | Straight after a run, for every open exposure, the `pain` of the `coalfire-pain` row equals the `pain` the action wrote under the same configuration, and `stored_differs` is false. | |
+| req-coalfire-vdr-search-7 | A Stale Result Is Flagged | Implemented | After a deciding stamp, a table row or the configuration changes and before the action runs again, the row shows the newly computed level, the stored level and `stored_differs` true, whether or not the level came out the same; an exposure with no stored evaluation shows null and true. `stored_differs` is true when any field the action writes (the level, the rationale, the documented defaults, the configuration and its version) is not what it would write now; the row also carries the stored evaluation's configuration and version. | The Searches compute on read and the stored evaluation is what deadlines and reports use, so a row never shows one without the other. Raised in review of PR# 5. |
+| req-coalfire-vdr-search-2 | Both Scores Shown | Implemented | Every row carries the Base score and, when computed, the Environmental score and its vector. | |
+| req-coalfire-vdr-search-3 | Missing Is Named | Implemented | A row rated with the configured level names each missing input and the level's setting. | |
+| req-coalfire-vdr-search-4 | Required Inputs | Implemented | A run without `configuration_id`, or `coalfire-pain` without `fedramp_class`, is refused with the input named. | |
+| req-coalfire-vdr-search-5 | Stores Nothing | Implemented | No runner writes a node or an edge. | |
+| req-coalfire-vdr-search-6 | Summary Adds Up | Implemented | Each `coalfire-summary` view's counts sum to the number of `coalfire-pain` rows. | |
 
 ### Exposure Walk-Through
 ----
 RID: `req-coalfire-vdr-finding`
 
-Status: `Proposed`
+Status: `Implemented`
 
 One exposure, explained from the finding to its level, for a page opened from a row of the findings table.
 
@@ -385,50 +385,50 @@ One exposure, explained from the finding to its level, for a page opened from a 
 
 | ACID | Title | Status | Description | Notes |
 | --- | --- | :---: | --- | --- |
-| req-coalfire-vdr-finding-1 | One Exposure | Proposed | The runner returns exactly the row that `coalfire-pain` returns for the same finding, component and owner. | |
-| req-coalfire-vdr-finding-2 | Steps In Order | Proposed | A rated exposure returns the nine steps above in that order, each with its inputs and its result. | |
-| req-coalfire-vdr-finding-3 | Missing Steps Say So | Proposed | An exposure rated with the configured level returns the steps it could take and, for each missing input, a step that names it. | |
+| req-coalfire-vdr-finding-1 | One Exposure | Implemented | The runner returns exactly the row that `coalfire-pain` returns for the same finding, component and owner. | |
+| req-coalfire-vdr-finding-2 | Steps In Order | Implemented | A rated exposure returns the nine steps above in that order, each with its inputs and its result. | |
+| req-coalfire-vdr-finding-3 | Missing Steps Say So | Implemented | An exposure rated with the configured level returns the steps it could take and, for each missing input, a step that names it. | |
 
 ### The Finding Panel
 ----
 RID: `req-coalfire-vdr-panel-finding`
 
-Status: `Proposed`
+Status: `Implemented`
 
 The walk-through needs a panel that lays out a breakdown and a list of steps. No panel of that shape exists outside another method's plugin, and this plugin is self-contained, so it ships its own.
 
 #### Implementation
 
-Panel type `coalfire_finding` (`tap_plugin/coalfire_vdr/panels/finding.py`, template `templates/coalfire_vdr/panels/finding.html`), linked to a `coalfire-finding` Search by `USES_SEARCH`. Config `part`: `breakdown` shows one field to a line, each value linked to its step; `walkthrough` shows the steps, a description beside its values, each expandable. All text from the grid is escaped; the panel accepts no HTML from config or data. It is themed from the palette tokens and computes nothing.
+Panel type `coalfire_finding` (`tap_plugin/coalfire_vdr/panels/finding.py`, template `templates/coalfire_vdr/panels/finding.html`), linked to a `coalfire-finding` Search by `USES_SEARCH` and read through core's `fetch_panel_rows`. Core has no hook that checks a panel type's config when the panel is saved, so the config is checked each time the panel is drawn. Config `part`: `breakdown` shows one field to a line, each value linked to its step; `walkthrough` shows the steps, a description beside its values, each expandable. All text from the grid is escaped; the panel accepts no HTML from config or data. It is themed from the palette tokens and computes nothing.
 
 #### Acceptance Criteria
 
 | ACID | Title | Status | Description | Notes |
 | --- | --- | :---: | --- | --- |
-| req-coalfire-vdr-panel-finding-1 | Two Parts | Proposed | With `part` `breakdown` the panel renders the breakdown fields, with `walkthrough` the steps; another value is refused at save. | |
-| req-coalfire-vdr-panel-finding-2 | Escaped | Proposed | A stamp rationale containing markup is rendered as text. | |
-| req-coalfire-vdr-panel-finding-3 | Computes Nothing | Proposed | Every value shown is a field of the linked Search's result. | |
+| req-coalfire-vdr-panel-finding-1 | Two Parts | Implemented | With `part` `breakdown` the panel renders the breakdown fields, with `walkthrough` the steps; with another value, or an unknown key, it says the config is invalid and draws nothing else. | |
+| req-coalfire-vdr-panel-finding-2 | Escaped | Implemented | A stamp rationale containing markup is rendered as text. | |
+| req-coalfire-vdr-panel-finding-3 | Computes Nothing | Implemented | Every value shown is a field of the linked Search's result. | |
 
 ### The Paper's Examples
 ----
 RID: `req-coalfire-vdr-examples`
 
-Status: `In Development`
+Status: `Implemented`
 
 The paper works four examples. They are the acceptance test of the method. The paper prints bands and scores and no vectors, so the vectors below are chosen to give the paper's numbers.
 
 #### Implementation
 
-`tap_plugin/coalfire_vdr/tests/test_paper_examples.py` runs each example through `rate`, with the paper's tables (as the tests state them until the seed bundles land) and that example's own settings: `default_n_rating` and `unstated_agency_scope` are inputs of each case, as the paper's inputs are.
+`tap_plugin/coalfire_vdr/tests/test_paper_examples.py` runs each example through `rate`, with the paper's tables as the tests state them and that example's own settings, and `tests/test_coalfire_eval.py` runs each through the action on the grid, with the seeded tables: `default_n_rating` and `unstated_agency_scope` are inputs of each case, as the paper's inputs are.
 
 #### Acceptance Criteria
 
 | ACID | Title | Status | Description | Notes |
 | --- | --- | :---: | --- | --- |
-| req-coalfire-vdr-examples-1 | Example A | Proposed | Criticality High, an Environmental score in the High band, more than one agency: effect Disruptive, N4. | |
-| req-coalfire-vdr-examples-2 | Example B | Proposed | An unclassified asset: the configured level, with `criticality` named as missing. With `default_n_rating` `N3` the result is the paper's N3. | Ruled by the owner, 2026-12-11: each example is tested with its own configuration, so this one runs with `N3`. |
-| req-coalfire-vdr-examples-3 | Example C | Proposed | Criticality Low. `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` scores 9.8; with `CR:L/IR:L/AR:L`, 8.0; with `MAV:L/MPR:H/MC:L/MI:L/MA:L` added, 2.7, band Low: effect Minimal, N1. | The three scores are the paper's. |
-| req-coalfire-vdr-examples-4 | Example D | Proposed | Criticality Moderate, band Medium: effect Narrow, N2. Reclassified High with more than one agency: effect Disruptive, N4. | |
+| req-coalfire-vdr-examples-1 | Example A | Implemented | Criticality High, an Environmental score in the High band, more than one agency: effect Disruptive, N4. | |
+| req-coalfire-vdr-examples-2 | Example B | Implemented | An unclassified asset: the configured level, with `criticality` named as missing. With `default_n_rating` `N3` the result is the paper's N3. | Ruled by the owner, 2026-12-11: each example is tested with its own configuration, so this one runs with `N3`. |
+| req-coalfire-vdr-examples-3 | Example C | Implemented | Criticality Low. `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` scores 9.8; with `CR:L/IR:L/AR:L`, 8.0; with `MAV:L/MPR:H/MC:L/MI:L/MA:L` added, 2.7, band Low: effect Minimal, N1. | The three scores are the paper's. |
+| req-coalfire-vdr-examples-4 | Example D | Implemented | Criticality Moderate, band Medium: effect Narrow, N2. Reclassified High with more than one agency: effect Disruptive, N4. | |
 
 ### v0 Non-Goals
 ----
