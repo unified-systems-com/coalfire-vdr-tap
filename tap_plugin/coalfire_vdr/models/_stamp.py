@@ -1,4 +1,6 @@
-"""What the three stamps share: their identity fields, the edges they may draw and the edge that may cite them.
+"""What the three stamps share: their identity fields and the names of the edges they draw.
+
+Each model states its own edge rules as a literal, because plugin validation reads them without importing.
 
 A stamp is a node of its own that points at what it describes, so adding the method changes no node or edge that
 describes the system (`req-coalfire-vdr-resolution`).
@@ -16,12 +18,3 @@ SOURCE_SCHEMA: dict[str, Any] = {"type": "string", "minLength": 1, "maxLength": 
 STAMP_KEY_SCHEMA: dict[str, Any] = {"type": "string", "minLength": 1, "maxLength": 512}
 #: Required text a person writes: at least one character that is not white space.
 STATED_TEXT_SCHEMA: dict[str, Any] = {"type": "string", "pattern": "\\S"}
-
-STAMP_OUTBOUND_EDGES: list[dict[str, Any]] = [
-    {"nodes": [{"type": "computing_core__program"}], "edges": [{"type": STAMPS_PROGRAM_EDGE}]},
-    {"nodes": [{"type": "computing_core__host"}], "edges": [{"type": STAMPS_HOST_EDGE}]},
-    {"nodes": [{"type": "computing_core__host_group"}], "edges": [{"type": STAMPS_HOST_GROUP_EDGE}]},
-]
-CITED_BY_EVALUATION: list[dict[str, Any]] = [
-    {"nodes": [{"type": "fedramp_20x_vdr__vdr_evaluation"}], "edges": [{"type": CITES_INPUT_EDGE}]},
-]

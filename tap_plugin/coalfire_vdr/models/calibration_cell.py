@@ -9,7 +9,6 @@ from tap_grid.models import BaseModel
 
 from ..cvss import BANDS
 from ..rating import CRITICALITIES, EFFECTS
-from ._stamp import CITED_BY_EVALUATION
 
 SEVERITY_BANDS: tuple[str, ...] = tuple(name for name, _ in reversed(BANDS))
 
@@ -36,7 +35,10 @@ class CalibrationCell(BaseModel):
     DEFAULT_DIMENSIONS: ClassVar[dict[str, str]] = {"fedramp.rule": "vdr"}
 
     OUTBOUND_EDGES: ClassVar[list[dict[str, Any]]] = []
-    INBOUND_EDGES: ClassVar[list[dict[str, Any]]] = CITED_BY_EVALUATION
+    INBOUND_EDGES: ClassVar[list[dict[str, Any]]] = [
+        # An evaluation cites the records its level was computed from (req-coalfire-vdr-eval).
+        {"nodes": [{"type": "fedramp_20x_vdr__vdr_evaluation"}], "edges": [{"type": "CITES_INPUT__fedramp_20x_vdr"}]},
+    ]
 
     FIELD_CRUD_SCHEMA: ClassVar[dict[str, Any]] = {
         "criticality": {"type": "string", "enum": list(CRITICALITIES)},

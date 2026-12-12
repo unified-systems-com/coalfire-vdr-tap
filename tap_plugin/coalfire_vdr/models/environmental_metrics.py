@@ -9,7 +9,7 @@ from tap_grid.event_time import NO_EVENT_TIME
 from tap_grid.models import BaseModel, Entity, clamp_to_fields
 
 from ..cvss import FragmentError, parse_fragment
-from ._stamp import CITED_BY_EVALUATION, SOURCE_SCHEMA, STAMP_KEY_SCHEMA, STAMP_OUTBOUND_EDGES, STATED_TEXT_SCHEMA
+from ._stamp import SOURCE_SCHEMA, STAMP_KEY_SCHEMA, STATED_TEXT_SCHEMA
 
 
 class EnvironmentalMetrics(BaseModel):
@@ -34,8 +34,15 @@ class EnvironmentalMetrics(BaseModel):
     ENTITY_ICON: ClassVar[str] = "environmental-metrics"
     DEFAULT_DIMENSIONS: ClassVar[dict[str, str]] = {"fedramp.rule": "vdr"}
 
-    OUTBOUND_EDGES: ClassVar[list[dict[str, Any]]] = STAMP_OUTBOUND_EDGES
-    INBOUND_EDGES: ClassVar[list[dict[str, Any]]] = CITED_BY_EVALUATION
+    OUTBOUND_EDGES: ClassVar[list[dict[str, Any]]] = [
+        {"nodes": [{"type": "computing_core__program"}], "edges": [{"type": "STAMPS_PROGRAM__coalfire_vdr"}]},
+        {"nodes": [{"type": "computing_core__host"}], "edges": [{"type": "STAMPS_HOST__coalfire_vdr"}]},
+        {"nodes": [{"type": "computing_core__host_group"}], "edges": [{"type": "STAMPS_HOST_GROUP__coalfire_vdr"}]},
+    ]
+    INBOUND_EDGES: ClassVar[list[dict[str, Any]]] = [
+        # An evaluation cites the records its level was computed from (req-coalfire-vdr-eval).
+        {"nodes": [{"type": "fedramp_20x_vdr__vdr_evaluation"}], "edges": [{"type": "CITES_INPUT__fedramp_20x_vdr"}]},
+    ]
 
     FIELD_CRUD_SCHEMA: ClassVar[dict[str, Any]] = {
         "source": SOURCE_SCHEMA,

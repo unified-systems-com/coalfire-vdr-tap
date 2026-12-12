@@ -9,7 +9,6 @@ from tap_grid.event_time import NO_EVENT_TIME
 from tap_grid.models import BaseModel
 
 from ..rating import EFFECTS
-from ._stamp import CITED_BY_EVALUATION
 
 _LEVEL: dict[str, Any] = {"type": "string", "enum": list(LEVELS)}
 
@@ -36,7 +35,10 @@ class EffectLevel(BaseModel):
     DEFAULT_DIMENSIONS: ClassVar[dict[str, str]] = {"fedramp.rule": "vdr"}
 
     OUTBOUND_EDGES: ClassVar[list[dict[str, Any]]] = []
-    INBOUND_EDGES: ClassVar[list[dict[str, Any]]] = CITED_BY_EVALUATION
+    INBOUND_EDGES: ClassVar[list[dict[str, Any]]] = [
+        # An evaluation cites the records its level was computed from (req-coalfire-vdr-eval).
+        {"nodes": [{"type": "fedramp_20x_vdr__vdr_evaluation"}], "edges": [{"type": "CITES_INPUT__fedramp_20x_vdr"}]},
+    ]
 
     FIELD_CRUD_SCHEMA: ClassVar[dict[str, Any]] = {
         "effect": {"type": "string", "enum": list(EFFECTS)},
