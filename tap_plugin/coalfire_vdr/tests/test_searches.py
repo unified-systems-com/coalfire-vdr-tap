@@ -99,6 +99,32 @@ class TestPain:
         assert unclassified["configuration_id"] == str(other.entity_id)
         assert unclassified["default_n_rating"] == "N2"
 
+    @pytest.mark.spec("req-coalfire-vdr-search-7")
+    def test_a_change_that_leaves_the_level_the_same_still_differs(self, runs: Any) -> None:
+        from tap_grid.services import delete_node
+
+        estate = Estate()
+        made = estate.classify()
+        runs.expose()
+        runs.evaluate()
+        assert rows(runs)[0]["stored_differs"] is False
+        # Another stamp of the same criticality: the level is unchanged, the stored rationale is not what a run would write.
+        estate.stamp(CRITICALITY, level="high", basis="a second reviewer agrees")
+        assert delete_node(made["criticality"].pk).success
+        (row,) = rows(runs)
+        assert (row["pain"], row["stored_pain"], row["stored_differs"]) == ("N4", "N4", True)
+        assert row["criticality_basis"] == "a second reviewer agrees"
+        runs.evaluate()
+        assert rows(runs)[0]["stored_differs"] is False
+        # Another configuration with the same settings: the same level, written by a different configuration.
+        twin = runs.configure(dict(runs.configuration.settings))
+        (row,) = rows(runs, configuration_id=str(twin.entity_id))
+        assert (row["pain"], row["stored_pain"], row["stored_differs"]) == ("N4", "N4", True)
+        assert row["stored_configuration_id"] == str(runs.configuration.entity_id) != row["configuration_id"]
+        runs.evaluate(configuration=twin)
+        (row,) = rows(runs, configuration_id=str(twin.entity_id))
+        assert row["stored_differs"] is False and row["stored_configuration_id"] == str(twin.entity_id)
+
     @pytest.mark.spec("req-coalfire-vdr-search-2")
     @pytest.mark.spec("req-coalfire-vdr-search-3")
     def test_a_row_carries_both_scores_and_names_what_is_missing(self, runs: Any) -> None:

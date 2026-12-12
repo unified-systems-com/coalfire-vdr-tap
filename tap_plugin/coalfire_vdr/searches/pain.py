@@ -7,8 +7,8 @@ computation with the action (`method.rate_rows`) and store nothing.
 
 Each takes ``configuration_id``, required: the `coalfire_eval` run configuration whose settings it rates with, so a
 page never shows a level the action would not write under that configuration. A row also carries the level the action
-last stored and ``stored_differs``, so a reader sees when the stored result, which deadlines and reports use, is not
-the one just computed. `coalfire-pain` takes ``fedramp_class``, required, with no default: the paper assumes Class C,
+last stored and ``stored_differs``, true when the stored result, which deadlines and reports use, is not the one the
+action would write now under that configuration (its level, rationale, defaults or configuration differ, or there is none). `coalfire-pain` takes ``fedramp_class``, required, with no default: the paper assumes Class C,
 and it is the instance's Search node that says so.
 """
 
@@ -66,7 +66,7 @@ SUMMARY_VIEWS = ("by_pain", "by_effect", "by_missing")
 SUMMARY_INPUT_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["configuration_id", "fedramp_class"],
+    "required": ["configuration_id", "fedramp_class", "view"],
     "properties": {
         "configuration_id": _CONFIGURATION,
         "fedramp_class": PAIN_INPUT_SCHEMA["properties"]["fedramp_class"],
@@ -147,6 +147,27 @@ def _stored(*, db_alias: str) -> dict[tuple[str, ...], Any]:
     }
 
 
+def _differs(result: Rated, stored: Any | None, config: dict[str, Any]) -> bool:
+    """Whether the stored evaluation is not the one the action would write now under this configuration.
+
+    True when there is none, and when any field the action writes differs: the level, the rationale (which states
+    every intermediate and each deciding stamp), the documented defaults, or the configuration and its version. So a
+    changed stamp, table row or configuration shows even when the level comes out the same (`req-coalfire-vdr-search-7`).
+    """
+    from ..actions.coalfire_eval import CoalfireEvalAction
+
+    if stored is None:
+        return True
+    wanted = CoalfireEvalAction._fields(result, {"id": config["id"], "version": config["version"]})  # noqa: SLF001
+    for name, value in wanted.items():
+        have = getattr(stored, name)
+        if name == "run_configuration_id":
+            have = None if have is None else str(have)
+        if have != value:
+            return True
+    return False
+
+
 def _decided(decided: Any, text_field: str) -> dict[str, Any]:
     if decided is None:
         return {"stamp_id": None, "source": None, "found_at": None, "text": None}
@@ -214,7 +235,11 @@ def pain_row(
         "effect_level_id": result.effect_id,
         "stored_pain": stored_pain,
         "stored_evaluated_at": evaluated_at.isoformat() if evaluated_at else None,
-        "stored_differs": stored_pain != r.pain,
+        "stored_configuration_id": str(stored.run_configuration_id)
+        if getattr(stored, "run_configuration_id", None)
+        else None,
+        "stored_configuration_version": getattr(stored, "run_configuration_version", None),
+        "stored_differs": _differs(result, stored, config),
         "configuration_id": config["id"],
         "configuration_version": config["version"],
         DEFAULT_N_RATING: config["settings"].get(DEFAULT_N_RATING),
@@ -273,8 +298,6 @@ def coalfire_summary(search: Search, inputs: dict[str, Any], *, db_alias: str, l
     and ``none`` for the rated rows. Each row is ``key``, ``rows`` and ``percent``.
     """
     check_inputs(inputs, SUMMARY_INPUT_SCHEMA)
-    if inputs.get("view") in (None, ""):
-        raise ValueError("view must be given")
     rows, config = pain_rows({k: v for k, v in inputs.items() if k != "view"}, db_alias=db_alias)
     view = inputs["view"]
     if view == "by_pain":
