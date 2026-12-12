@@ -40,6 +40,7 @@ _CONFIGURATION = {
     **_ID,
     "description": "The coalfire_eval run configuration whose settings the rows are rated with (required).",
 }
+_FINDING_SOURCE = {**_ID, "description": "Limit the rows to exposures whose finding has this source."}
 _MAX_RESULTS = {"type": "integer", "minimum": 1, "description": "Return at most this many rows; every row when absent."}
 PAIN_INPUT_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -53,6 +54,7 @@ PAIN_INPUT_SCHEMA: dict[str, Any] = {
             "description": "The FedRAMP class the deadline is read for (required; no default).",
         },
         "entity_id": {**_ID, "description": "Limit the rows to one finding."},
+        "finding_source": _FINDING_SOURCE,
         "max_results": _MAX_RESULTS,
     },
 }
@@ -70,6 +72,7 @@ SUMMARY_INPUT_SCHEMA: dict[str, Any] = {
     "properties": {
         "configuration_id": _CONFIGURATION,
         "fedramp_class": PAIN_INPUT_SCHEMA["properties"]["fedramp_class"],
+        "finding_source": _FINDING_SOURCE,
         "view": {"type": "string", "enum": list(SUMMARY_VIEWS), "description": "Which count to return (required)."},
     },
 }
@@ -254,6 +257,9 @@ def pain_rows(inputs: dict[str, Any], *, db_alias: str) -> tuple[list[dict[str, 
     """Every `coalfire-pain` row for the inputs, in the base's stable order, and the configuration they were rated with."""
     config = configuration(inputs["configuration_id"], db_alias=db_alias)
     exposures = open_exposure_rows(db_alias, finding_id=inputs.get("entity_id"))
+    if inputs.get("finding_source"):
+        # The exposure's key carries its finding's source, so the rows are narrowed before anything is rated.
+        exposures = [x for x in exposures if x["finding_source"] == inputs["finding_source"]]
     rated = rate_rows(exposures, config["settings"], db_alias=db_alias)
     stored = _stored(db_alias=db_alias)
 
