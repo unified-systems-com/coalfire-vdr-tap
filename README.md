@@ -27,7 +27,7 @@ The plugin is self-contained: it changes no other plugin and reads no other meth
 
 ## Status
 
-The [specification](specs/spec-coalfire-vdr-v0.md) is the place to start; its requirement table says what is built. Everything in the specification's requirement table is built. Nothing is released.
+The [specification](specs/spec-coalfire-vdr-v0.md) is the place to start; its requirement table says what is built. Everything in the specification's requirement table is built. Releases are cut by release-please from `main`; the first is v0.1.0.
 
 ## Running the tests
 
