@@ -27,7 +27,7 @@ The plugin is self-contained: it changes no other plugin and reads no other meth
 
 ## Status
 
-The [specification](specs/spec-coalfire-vdr-v0.md) is the place to start; its requirement table says what is built. Built so far: the Environmental score, the rating and the paper's four worked examples as tests. Not built yet: the stamps and tables as grid types, the action, the Searches and the panel. Nothing is released.
+The [specification](specs/spec-coalfire-vdr-v0.md) is the place to start; its requirement table says what is built. Built so far: the three stamps, the two tables with their seed bundles, the three stamp edges, stamp resolution, the Environmental score, the rating and the paper's four worked examples as tests. Not built yet: the action, the Searches and the panel. Nothing is released.
 
 ## Running the tests
 
