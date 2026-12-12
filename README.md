@@ -27,7 +27,7 @@ The plugin is self-contained: it changes no other plugin and reads no other meth
 
 ## Status
 
-The [specification](specs/spec-coalfire-vdr-v0.md) is the place to start; its requirement table says what is built. Built so far: the three stamps, the two tables with their seed bundles, the three stamp edges, stamp resolution, the Environmental score, the rating, the paper's four worked examples as tests, and the `coalfire_eval` action that writes the result. The action's deadline is provisional until it is measured and approved. Not built yet: the Searches and the panel. Nothing is released.
+The [specification](specs/spec-coalfire-vdr-v0.md) is the place to start; its requirement table says what is built. Everything in the specification's requirement table is built except one open point: the evaluation action's deadline is provisional until its measured run times are approved (`req-coalfire-vdr-eval-11`). Nothing is released.
 
 ## Running the tests
 

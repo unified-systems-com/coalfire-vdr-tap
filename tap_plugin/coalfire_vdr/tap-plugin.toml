@@ -32,6 +32,13 @@ STAMPS_HOST_GROUP__coalfire_vdr = "edges/STAMPS_HOST_GROUP__coalfire_vdr.edge.js
 calibration = "grift/calibration.grift.json"
 effect_levels = "grift/effect-levels.grift.json"
 
+# Module Search runners (req-coalfire-vdr-search, req-coalfire-vdr-finding).
+[searches]
+coalfire-pain = "tap_plugin.coalfire_vdr.searches.pain.coalfire_pain"
+coalfire-assets = "tap_plugin.coalfire_vdr.searches.pain.coalfire_assets"
+coalfire-summary = "tap_plugin.coalfire_vdr.searches.pain.coalfire_summary"
+coalfire-finding = "tap_plugin.coalfire_vdr.searches.finding.coalfire_finding"
+
 [[boot.records]]
 name = "ci"
 description = "RESERVED NAME (req-boot-bootstrap-ci-record): the stack this plugin's own tests run in — depends_on closure + self, offline, credential-free. The consumer flips self to editable."

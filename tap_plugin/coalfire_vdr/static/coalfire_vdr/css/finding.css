@@ -1,0 +1,52 @@
+/* coalfire_finding panel (req-coalfire-vdr-panel-finding). BEM under .cf-find-*.
+   Every colour is a TAP theme token (tap_web/static/tap_web/css/theme.css), which the theme redefines for dark,
+   so no dark-mode block is needed here: no hex, no rgb literals. */
+
+.tap-panel--cf-finding {
+  --cf-ink: rgb(var(--tap-slate-800));
+  --cf-body: rgb(var(--tap-slate-700));
+  --cf-muted: rgb(var(--tap-slate-600));
+  --cf-rule: rgb(var(--tap-slate-200));
+  --cf-tint: rgb(var(--tap-slate-50));
+  --cf-accent-ink: rgb(var(--tap-blue-700));
+  --cf-warn: rgb(var(--tap-amber-700));
+  container-type: inline-size;
+  color: var(--cf-body);
+}
+
+.cf-find-empty { color: var(--cf-muted); font-style: italic; margin: 0.6rem 0 0; }
+.cf-find-flag { font-size: 0.75em; letter-spacing: 0.03em; text-transform: uppercase; color: var(--cf-warn); border: 1px solid var(--cf-warn); border-radius: 0.25rem; padding: 0 0.3em; }
+
+/* Breakdown: one line to a field, label then value. */
+.cf-find-breakdown { margin-top: 0.6rem; max-width: 46rem; }
+.cf-find-line { margin: 0; padding: 0.3rem 0; border-bottom: 1px solid var(--cf-rule); display: flex; gap: 0.75rem; align-items: baseline; }
+.cf-find-line__label { flex: 0 0 11rem; color: var(--cf-muted); font-size: 0.85rem; }
+.cf-find-line__value { color: var(--cf-ink); font-weight: 600; overflow-wrap: anywhere; }
+a.cf-find-line__value { color: var(--cf-accent-ink); text-decoration: underline; text-underline-offset: 0.15em; }
+
+/* Walk-through: description left, values right. */
+.cf-find-walk { margin-top: 0.6rem; }
+.cf-find-step { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.5rem; padding: 0.9rem 0; border-top: 1px solid var(--cf-rule); break-inside: avoid; scroll-margin-top: 1rem; }
+.cf-find-step__title { margin: 0 0 0.3rem; font-size: 1rem; color: var(--cf-ink); }
+.cf-find-step__n { display: inline-block; min-width: 1.5em; color: var(--cf-accent-ink); }
+.cf-find-step__summary { margin: 0; line-height: 1.55; }
+.cf-find-step__missing { margin: 0.3rem 0 0; color: var(--cf-warn); font-size: 0.9rem; }
+.cf-find-step__more { margin-top: 0.4rem; color: var(--cf-muted); font-size: 0.9rem; }
+.cf-find-step__more summary { cursor: pointer; color: var(--cf-accent-ink); }
+.cf-find-step__more p { margin: 0.4rem 0 0; line-height: 1.55; }
+.cf-find-step__values { background: var(--cf-tint); border-left: 3px solid var(--cf-rule); padding: 0.5rem 0.75rem; font-variant-numeric: tabular-nums; align-self: start; }
+.cf-find-val { margin: 0.15rem 0; display: flex; gap: 0.6rem; justify-content: space-between; }
+.cf-find-val__label { color: var(--cf-muted); font-size: 0.85rem; }
+.cf-find-val__value { color: var(--cf-ink); text-align: right; overflow-wrap: anywhere; }
+.cf-find-results { margin-top: 0.4rem; padding-top: 0.4rem; border-top: 1px solid var(--cf-rule); }
+.cf-find-val--result .cf-find-val__value { font-weight: 700; }
+
+@container (max-width: 40rem) {
+  .cf-find-step { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  .cf-find-line { flex-direction: column; gap: 0; }
+}
+
+@media print {
+  .cf-find-step { break-inside: avoid; }
+  .cf-find-step__values { background: none; }
+}
