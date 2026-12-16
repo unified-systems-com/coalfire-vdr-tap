@@ -17,6 +17,7 @@ import tap_plugin.compliance_core.models as compliance  # noqa: F401 - trigger m
 import tap_plugin.computing_core.models as computing  # noqa: F401 - trigger model registration
 import tap_plugin.fedramp_20x_vdr.models as vdr
 from tap_plugin.coalfire_vdr.actions import coalfire_eval as action
+from tap_plugin.computing_core.package_identity import NO_DISTRO
 from tap_plugin.fedramp_20x_vdr.evaluations import backed_factors
 from tap_plugin.fedramp_20x_vdr.methods import method_input_problems, registered_method
 
@@ -66,7 +67,7 @@ class Estate:
         if vector:
             payload.update(cvss_vector=vector, cvss_version=version)
         self.vuln = grid.node(VULN, payload)
-        self.package = grid.node(C + "package", {"ecosystem": "rpm", "name": "openssl-libs", "version": "3.0.0-1"})
+        self.package = grid.node(C + "package", {"ecosystem": "rpm", "distro": "amzn", "name": "openssl-libs", "version": "3.0.0-1"})
         self.stamper = Stamper()
         self.host = self.add_host("h1")
         self.group = grid.group("web")
@@ -567,7 +568,7 @@ class TestStampLevels:
     @pytest.mark.spec("req-coalfire-vdr-eval-1")
     def test_a_program_stamp_rates_a_finding_its_program_owns(self, runs: Any) -> None:
         vuln = grid.node(VULN, {"vuln_id": "CVE-2099-0002", "title": "t", "kev": False, "epss_score": 0.0, "cvss_vector": CRITICAL_VECTOR, "cvss_version": "3.1"})  # fmt: skip
-        root = grid.node(C + "package", {"ecosystem": "pypi", "name": "app", "version": "1.0"})
+        root = grid.node(C + "package", {"ecosystem": "pypi", "distro": NO_DISTRO, "name": "app", "version": "1.0"})
         image = grid.node(
             C + "host", {"stable_id": "image", "kind": "container"}, dimensions={"tap.computing.host_type": "assert"}
         )
