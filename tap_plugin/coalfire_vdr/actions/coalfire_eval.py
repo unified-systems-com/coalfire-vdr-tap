@@ -54,8 +54,6 @@ ACTION_KEY = "coalfire_eval"
 #: The names an evaluation may put in `method_defaults`: the two settings a level can rest on.
 DOCUMENTED_DEFAULTS = (DEFAULT_N_RATING, UNSTATED_AGENCY_SCOPE)
 FACTOR = "pain"
-#: The two factors the method has no rule for, sent as null on every write: an import changes only the fields it is
-#: given, so leaving them out would keep a value another writer had set (`req-coalfire-vdr-eval-4`).
 
 EVALUATION_TYPE = "fedramp_20x_vdr__vdr_evaluation"
 EVALUATES_EDGE = "EVALUATES_EXPOSURE__fedramp_20x_vdr"
