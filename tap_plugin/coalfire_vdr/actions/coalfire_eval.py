@@ -7,8 +7,8 @@ computation the Searches use) under its run configuration's two settings, and wr
 shape: ``pain`` (the N-level), ``evaluator``, ``evaluated_at`` (the run's time), a short ``rationale``, the documented
 defaults the level rests on (``method_defaults``) and the run configuration that wrote it, with the
 ``EVALUATES_EXPOSURE`` edge and one ``CITES_INPUT`` edge, ``factors: ["pain"]``, to each record the level was computed
-from. ``likely_exploitable`` and ``internet_reachable`` are never written: the method has no rule for either, and the
-base reads null as the worst case.
+from. The method rates PAIN only: likely exploitability and internet reachability are the base's analysis records,
+which an evaluation does not carry (fedramp_20x_vdr 0.6.0, Q202c).
 
 **Safe to run again.** The evaluation is a persistent node keyed by its exposure and the scheme. A run reads what the
 grid holds, works out what should exist and sends only the evaluations that differ (a field, a citation, a missing
@@ -56,7 +56,6 @@ DOCUMENTED_DEFAULTS = (DEFAULT_N_RATING, UNSTATED_AGENCY_SCOPE)
 FACTOR = "pain"
 #: The two factors the method has no rule for, sent as null on every write: an import changes only the fields it is
 #: given, so leaving them out would keep a value another writer had set (`req-coalfire-vdr-eval-4`).
-_UNSET: dict[str, None] = {"likely_exploitable": None, "internet_reachable": None}
 
 EVALUATION_TYPE = "fedramp_20x_vdr__vdr_evaluation"
 EVALUATES_EDGE = "EVALUATES_EXPOSURE__fedramp_20x_vdr"
@@ -315,8 +314,6 @@ class CoalfireEvalAction(ActionBase):
                 have = None if have is None else str(have)
             if have != value:
                 return False
-        if current.likely_exploitable is not None or current.internet_reachable is not None:
-            return False  # the method sets neither (`req-coalfire-vdr-eval-4`)
         if current.evaluated_at is None:
             return False
         opened_at = opened.get(x["exposure_id"])
@@ -435,7 +432,7 @@ def _batch(chunk: list[dict[str, Any]], evaluated_at: str, part: int, parts: int
         nodes.append(
             {
                 "entity": entity,
-                "node": {**evaluation_key(x, SCHEME), **item["fields"], **_UNSET, "evaluated_at": evaluated_at},
+                "node": {**evaluation_key(x, SCHEME), **item["fields"], "evaluated_at": evaluated_at},
             }
         )
         edges.append(
