@@ -31,6 +31,9 @@ STAMPS_HOST_GROUP__coalfire_vdr = "edges/STAMPS_HOST_GROUP__coalfire_vdr.edge.js
 [grift]
 calibration = "grift/calibration.grift.json"
 effect_levels = "grift/effect-levels.grift.json"
+# Opt-in (George, Q209b, 2026-12-17): the plugin's own Search records and a minimal page with its finding panel. Seeded
+# only by a boot record that names this bundle; a record that seeds the plugin must name each bundle it wants.
+pages = "grift/pages.grift.json"
 
 # Module Search runners (req-coalfire-vdr-search, req-coalfire-vdr-finding).
 [searches]
@@ -42,4 +45,4 @@ coalfire-finding = "tap_plugin.coalfire_vdr.searches.finding.coalfire_finding"
 [[boot.records]]
 name = "ci"
 description = "RESERVED NAME (req-boot-bootstrap-ci-record): the stack this plugin's own tests run in — depends_on closure + self, offline, credential-free. The consumer flips self to editable."
-sha256 = "1dbd43565efa92ad054bd569ecd181a772ce9ed7430c87e6f18f3039af888791"
+sha256 = "d52f83db87b978e78714077aa79ae4d9a86774e384e8e77dc554f2f00332ec21"

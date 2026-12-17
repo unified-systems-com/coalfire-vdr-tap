@@ -64,6 +64,7 @@ What the plugin deliberately does not do: it does not decide which exposures exi
 | req-coalfire-vdr-finding | [Exposure Walk-Through](#exposure-walk-through) | Implemented | The `coalfire-finding` `module` Search runner: one exposure as a breakdown and as the ordered steps of its rating. |
 | req-coalfire-vdr-panel-finding | [The Finding Panel](#the-finding-panel) | Implemented | The `coalfire_finding` panel type that shows the breakdown and the steps. |
 | req-coalfire-vdr-examples | [The Paper's Examples](#the-papers-examples) | Implemented | The paper's four worked examples as tests of the rating. |
+| req-coalfire-vdr-pages | [Opt-In Pages Bundle](#opt-in-pages-bundle) | Implemented | The plugin's own Search records and a minimal finding page, as the GRIFT bundle `pages`, seeded only by a boot record that names it. George, Q209b. |
 | req-coalfire-vdr-nongoals | [v0 Non-Goals](#v0-non-goals) | Implemented | What this version does not build. |
 | req-coalfire-vdr-cvss4 | [CVSS 4.0](#v0-non-goals) | Backlog | Scoring a CVSS 4.0 vector; the paper cites v3.1 only. |
 | req-coalfire-vdr-reduction | [Reduction History](#v0-non-goals) | Backlog | The paper's documentation fields for a rating's reduction history and next planned reduction. |
@@ -459,6 +460,25 @@ The paper works four examples. They are the acceptance test of the method. The p
 | req-coalfire-vdr-examples-2 | Example B | Implemented | An unclassified asset: the configured level, with `criticality` named as missing. With `default_n_rating` `N3` the result is the paper's N3. | Ruled by the owner, 2026-12-11: each example is tested with its own configuration, so this one runs with `N3`. |
 | req-coalfire-vdr-examples-3 | Example C | Implemented | Criticality Low. `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` scores 9.8; with `CR:L/IR:L/AR:L`, 8.0; with `MAV:L/MPR:H/MC:L/MI:L/MA:L` added, 2.7, band Low: effect Minimal, N1. | The three scores are the paper's. |
 | req-coalfire-vdr-examples-4 | Example D | Implemented | Criticality Moderate, band Medium: effect Narrow, N2. Reclassified High with more than one agency: effect Disruptive, N4. | |
+
+### Opt-In Pages Bundle
+----
+RID: `req-coalfire-vdr-pages`
+
+Status: `Implemented`
+
+George, Q209 ("yes to all"), 2026-12-17: ship an opt-in GRIFT bundle of the plugin's own Search records and a minimal page with its finding panel, which a product's boot record turns on. Nothing is seeded unless the bundle is named.
+
+#### Implementation
+
+The `[grift]` bundle `pages` (`grift/pages.grift.json`, one batch with a fixed id) holds one `module` Search record per runner the manifest registers (`coalfire-pain`, `coalfire-summary`, `coalfire-assets` and `coalfire-finding`), and the page `/coalfire/finding`: a breakdown panel and a walk-through panel of the plugin's finding panel type, each reading the finding Search by `USES_SEARCH`. No Search record defaults a run configuration or a class: those belong to the instance, so the page passes them in its query string with the finding and the exposure. A `seed-plugin` step with no `bundle` imports every bundle of a plugin, so a boot record that seeds this plugin names each bundle it wants. The plugin's own CI record names all three, `pages` included, so CI proves the bundle imports. The playground's demo and codespace records named their bundles first (rampart-20x-playground-tap PR #213), so this bundle reaches no record that does not ask for it.
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-coalfire-vdr-pages-1 | Imports And Names Only Its Runners | Implemented | The bundle imports through GRIFT; its Search records name exactly the runners the manifest registers; its panels are the plugin's finding panel. | George, Q209b. |
+| req-coalfire-vdr-pages-2 | Opt-In | Implemented | The plugin's CI record seeds the plugin only by named bundles, so no record seeds `pages` without naming it. | |
 
 ### v0 Non-Goals
 ----
