@@ -9,10 +9,10 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from tap_plugin.coalfire_vdr.fallback import FallbackSettingError, sources_of
-
 from tap_grid.models import Entity
 from tap_grid.services import create_edge, patch_node
+
+from tap_plugin.coalfire_vdr.fallback import FallbackSettingError, sources_of
 
 from . import grid
 from .test_coalfire_eval import CITES, Estate, only
@@ -79,6 +79,17 @@ class TestTheFallback:
         assert "rating cna:other:CVE-2099-0001#b" in only().rationale
         runs.evaluate(configuration=runs.configure(settings(AMAZON, "CNA:other")))
         assert "CVSS 3.0 from Amazon Linux rating csaf:https://alas.aws.amazon.com:CVE-2099-0001" in only().rationale
+
+    @pytest.mark.spec("req-coalfire-vdr-cvss-fallback")
+    def test_a_rating_whose_vector_declares_another_version_is_skipped(self, runs: Any) -> None:
+        """A rating that states 3.1 while its vector declares 4.0 is not a 3.x rating: the next candidate is used."""
+        estate = Estate(vector=V4, version="4.0")
+        estate.classify()
+        rating(estate, "cna:other:CVE-2099-0001#a", V4, "3.1", issuer="Other CNA")
+        rating(estate, "csaf:https://alas.aws.amazon.com:CVE-2099-0001", CSAF_31, "3.1")
+        runs.expose()
+        runs.evaluate(configuration=runs.configure(settings("CNA:other", AMAZON)))
+        assert "rating csaf:https://alas.aws.amazon.com:CVE-2099-0001" in only().rationale
 
     @pytest.mark.spec("req-coalfire-vdr-cvss-fallback")
     def test_with_no_listed_3x_rating_it_stays_unsupported_version(self, runs: Any) -> None:

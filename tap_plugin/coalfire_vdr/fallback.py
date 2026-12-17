@@ -22,6 +22,8 @@ from typing import Any
 
 from tap_grid.gryphon import read_scope
 
+from .cvss import declared_version
+
 CVSS_FALLBACK_SOURCES = "cvss_fallback_sources"
 #: Why a fallback rating was used: the vulnerability's own vector is not CVSS 3.0 or 3.1.
 OWN_VECTOR_NOT_3X = "own_vector_not_3x"
@@ -87,7 +89,9 @@ def fallbacks(
     vulnerabilities: Mapping[str, Any], wanted: Iterable[str], sources: list[str], *, db_alias: str
 ) -> dict[str, Fallback]:
     """`{vulnerability id: Fallback}` for each wanted vulnerability a configured source rates in CVSS 3.x."""
-    from tap_plugin.compliance_core.models.compliance_vulnerability_rating import ComplianceVulnerabilityRating
+    from tap_plugin.compliance_core.models.compliance_vulnerability_rating import (
+        ComplianceVulnerabilityRating,
+    )
 
     ids = sorted({str(v) for v in wanted if str(v) in vulnerabilities})
     if not ids or not sources:
@@ -110,6 +114,8 @@ def fallbacks(
     ):
         if not vector or not str(vector).strip():
             continue
+        if declared_version(str(vector), version) != version:
+            continue  # the vector declares another version than the rating states: never scored under the wrong one
         for vuln in rated[str(entity)]:
             candidates[vuln].append((str(entity), source_key or "", issuer or "", version, str(vector).strip()))
     out: dict[str, Fallback] = {}
