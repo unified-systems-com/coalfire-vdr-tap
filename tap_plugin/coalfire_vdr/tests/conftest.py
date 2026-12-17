@@ -11,7 +11,7 @@ import pytest
 TEST_SCOPE = "tap_plugin.coalfire_vdr.tests"
 ACTION = "coalfire_vdr:coalfire_eval"
 #: The playground's settings (`req-coalfire-vdr-eval-8`, `-9`); a test that needs others configures its own.
-SETTINGS = {"default_n_rating": "N4", "unstated_agency_scope": "more_than_one"}
+SETTINGS = {"default_n_rating": "N4", "unstated_agency_scope": "more_than_one", "cvss_fallback_sources": []}
 
 
 class Runs:

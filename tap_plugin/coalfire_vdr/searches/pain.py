@@ -50,8 +50,8 @@ PAIN_INPUT_SCHEMA: dict[str, Any] = {
         "configuration_id": _CONFIGURATION,
         "fedramp_class": {
             "type": "string",
-            "enum": list(CLASSES),
-            "description": "The FedRAMP class the deadline is read for (required; no default).",
+            "enum": [*CLASSES, *(c.upper() for c in CLASSES)],
+            "description": "The FedRAMP class the deadline is read for (required; no default); upper case reads as lower.",
         },
         "entity_id": {**_ID, "description": "Limit the rows to one finding."},
         "finding_source": _FINDING_SOURCE,
@@ -82,8 +82,14 @@ NOTHING_MISSING = "none"
 
 
 def check_inputs(inputs: dict[str, Any], schema: dict[str, Any]) -> None:
-    """Refuse an unknown input, a missing required one or a value of the wrong kind, naming the input."""
+    """Refuse an unknown input, a missing required one or a value of the wrong kind, naming the input.
+
+    A `fedramp_class` given in upper case (`A` to `D`) is lower-cased in ``inputs`` first (George, Q209c), so every
+    reader after this check sees one spelling.
+    """
     props = schema["properties"]
+    if isinstance(inputs.get("fedramp_class"), str) and inputs["fedramp_class"].lower() in CLASSES:
+        inputs["fedramp_class"] = inputs["fedramp_class"].lower()
     unknown = sorted(set(inputs) - set(props))
     if unknown:
         raise ValueError(f"unknown input {', '.join(unknown)}")
@@ -218,6 +224,8 @@ def pain_row(
         "criticality_found_at": criticality["found_at"],
         "cvss_vector": getattr(result.vulnerability, "cvss_vector", None) or None,
         "cvss_version": getattr(result.vulnerability, "cvss_version", None) or None,
+        # The CVSS 3.x rating scored in place of a vector of another version (`req-coalfire-vdr-cvss-fallback`), or None.
+        "cvss_fallback": result.cvss_fallback.as_dict() if result.cvss_fallback is not None else None,
         "base_score": r.base_score,
         "environmental_metrics": getattr(getattr(resolved.environmental_metrics, "stamp", None), "metrics", None),
         "environmental_rationale": metrics["text"],

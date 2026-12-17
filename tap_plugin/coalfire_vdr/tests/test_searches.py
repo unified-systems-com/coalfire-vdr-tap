@@ -93,7 +93,7 @@ class TestPain:
         two_hosts()
         runs.expose()
         runs.evaluate()
-        other = runs.configure({"default_n_rating": "N2", "unstated_agency_scope": "one"})
+        other = runs.configure({"default_n_rating": "N2", "unstated_agency_scope": "one", "cvss_fallback_sources": []})
         got = {r["host"]: r for r in rows(runs, configuration_id=str(other.entity_id))}
         unclassified = next(r for r in got.values() if r["missing"])
         assert (unclassified["pain"], unclassified["stored_pain"], unclassified["stored_differs"]) == ("N2", "N4", True)

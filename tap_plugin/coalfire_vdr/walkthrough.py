@@ -78,8 +78,17 @@ def build(row: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
 
     # 1. The vulnerability and its Base vector.
     reason = UNSCORABLE.get(row.get("unscorable_reason") or "", row.get("unscorable_reason"))
+    fallback = row.get("cvss_fallback") or None
+    instead = (
+        f" Its own vector is not CVSS 3.0 or 3.1, so the CVSS {fallback.get('version')} rating "
+        f"{fallback.get('source_key')} by {fallback.get('issuer') or fallback.get('source')} is scored instead, the "
+        f"first source listed in the setting cvss_fallback_sources that rates it."
+        if fallback
+        else ""
+    )
     step(
         f"The finding concerns {row.get('vulnerability') or 'a vulnerability the grid cannot name'}."
+        + instead
         + (f" It cannot be scored: {reason}. The level comes from {setting_level}." if no_vector else ""),
         f"The method starts from the CVSS vector on the vulnerability record. The Base score is shown and never rates: {PAPER} "
         "names rating from the Base score as its first pitfall. This plugin scores CVSS 3.0 and 3.1 vectors only.",
@@ -87,6 +96,7 @@ def build(row: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
             _item("Vulnerability", row.get("vulnerability")),
             _item("CVSS vector", row.get("cvss_vector")),
             _item("CVSS version", row.get("cvss_version")),
+            *([_item("CVSS scored instead", f"{fallback.get('version')} {fallback.get('vector')} ({fallback.get('source_key')})")] if fallback else []),
         ],
         [_item("Base score", row.get("base_score"))],
         missing_input="cvss_vector" if no_vector else None,

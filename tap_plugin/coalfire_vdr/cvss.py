@@ -135,6 +135,16 @@ def parse_fragment(fragment: str) -> dict[str, str]:
     return metrics
 
 
+def declared_version(vector: str | None, version: str | None) -> str | None:
+    """The CVSS version a vector declares (its `CVSS:<v>` prefix, else the record's stated version); None with no vector."""
+    if vector is None or not str(vector).strip():
+        return None
+    prefix = str(vector).strip().split("/")[0]
+    if prefix.startswith("CVSS:"):
+        return prefix[5:]
+    return str(version).strip() if version is not None else ""
+
+
 def _parse_vector(vector: str | None, version: str | None) -> tuple[str, dict[str, str]]:
     if vector is None or not str(vector).strip():
         raise Unscorable("no_vector", "the vulnerability carries no CVSS vector")
