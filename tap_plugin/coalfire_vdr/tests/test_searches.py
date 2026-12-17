@@ -336,6 +336,20 @@ class TestFinding:
         (expected,) = rows(runs, entity_id=str(estate.finding.pk))
         assert envelope["info"]["row"] == expected
 
+    @pytest.mark.spec("req-coalfire-vdr-finding-1")
+    def test_the_exposure_can_be_named_by_its_id(self, runs: Any) -> None:
+        """A source exposure (req-fedramp-20x-vdr-exposure-7) has no single component, so its id names it."""
+        estate = two_hosts()
+        runs.expose()
+        runs.evaluate()
+        (expected,) = rows(runs, entity_id=str(estate.finding.pk))
+        envelope = run(runs, finding.coalfire_finding, finding_id=str(estate.finding.pk), exposure_id=expected["exposure_id"])
+        assert envelope["info"]["row"] == expected
+        missing = run(runs, finding.coalfire_finding, finding_id=str(estate.finding.pk), exposure_id=str(estate.host.pk))
+        assert missing["rows"] == [] and "not_found" in missing["warnings"]
+        with pytest.raises(ValueError, match="exposure_id, or component_id and owner_id"):
+            run(runs, finding.coalfire_finding, finding_id=str(estate.finding.pk), component_id=str(estate.package.pk))
+
     @pytest.mark.spec("req-coalfire-vdr-finding-2")
     def test_a_rated_exposure_returns_the_nine_steps_in_order(self, runs: Any) -> None:
         estate = Estate()

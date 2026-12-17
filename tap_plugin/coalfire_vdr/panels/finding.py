@@ -24,7 +24,7 @@ PARTS = ("breakdown", "walkthrough")
 FINDING_PANEL_CONFIG_SCHEMA: dict[str, Any] = {
     "description": (
         "Config of a coalfire_finding panel: which part of the exposure's walk-through it draws. The panel reads the one "
-        "coalfire-finding Search it is linked to by a USES_SEARCH edge; the page passes finding_id, component_id, owner_id, "
+        "coalfire-finding Search it is linked to by a USES_SEARCH edge; the page passes finding_id, and either exposure_id or component_id and owner_id, "
         "an optional container_id, configuration_id and fedramp_class in its query string."
     ),
     "type": "object",
