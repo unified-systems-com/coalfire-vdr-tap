@@ -18,11 +18,15 @@ _ID = {"type": "string", "minLength": 1}
 INPUT_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["finding_id", "component_id", "owner_id", "configuration_id", "fedramp_class"],
+    "required": ["finding_id", "configuration_id", "fedramp_class"],
+    # The exposure is named by its component and owner, or by its id: a source exposure (one vulnerability on several
+    # binaries of one source package, req-fedramp-20x-vdr-exposure-7) has no single component, so only its id names it.
+    "anyOf": [{"required": ["component_id", "owner_id"]}, {"required": ["exposure_id"]}],
     "properties": {
-        "finding_id": {**_ID, "description": "The finding (required)."},
-        "component_id": {**_ID, "description": "The component the finding is on (required)."},
-        "owner_id": {**_ID, "description": "The exposure's owner: a program, a container or a host (required)."},
+        "finding_id": {**_ID, "description": "The finding (required); for a source exposure, any of its findings."},
+        "exposure_id": {**_ID, "description": "The exposure, instead of component_id and owner_id."},
+        "component_id": {**_ID, "description": "The component the finding is on; with owner_id, instead of exposure_id."},
+        "owner_id": {**_ID, "description": "The exposure's owner: a program, a container or a host; with component_id."},
         "container_id": {**_ID, "description": "The container, when one owner is reached through several."},
         "configuration_id": pain.PAIN_INPUT_SCHEMA["properties"]["configuration_id"],
         "fedramp_class": pain.PAIN_INPUT_SCHEMA["properties"]["fedramp_class"],
@@ -31,6 +35,8 @@ INPUT_SCHEMA: dict[str, Any] = {
 
 
 def _matches(row: dict[str, Any], inputs: dict[str, Any]) -> bool:
+    if inputs.get("exposure_id"):
+        return row["exposure_id"] == inputs["exposure_id"]
     return (
         row["finding_id"] == inputs["finding_id"]
         and row["component_id"] == inputs["component_id"]
@@ -45,6 +51,8 @@ def coalfire_finding(search: Search, inputs: dict[str, Any], *, db_alias: str, l
     req-coalfire-vdr-finding
     """
     pain.check_inputs(inputs, INPUT_SCHEMA)
+    if not inputs.get("exposure_id") and not (inputs.get("component_id") and inputs.get("owner_id")):
+        raise ValueError("exposure_id, or component_id and owner_id, must be given")
     rows, config = pain.pain_rows(
         {
             "configuration_id": inputs["configuration_id"],
@@ -60,7 +68,7 @@ def coalfire_finding(search: Search, inputs: dict[str, Any], *, db_alias: str, l
             "edges": [],
             "rows": [],
             "info": {"row_count": 0},
-            "warnings": {"not_found": ["no open exposure of this finding matches the component and owner named"]},
+            "warnings": {"not_found": ["no open exposure of this finding matches the exposure, or the component and owner, named"]},
         }
     row = matched[0]
     built = build(row)

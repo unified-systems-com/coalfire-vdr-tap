@@ -5,9 +5,9 @@ slug = "coalfire_vdr"
 name = "TAP Coalfire VDR"
 description = "The Coalfire PAIN rating method for FedRAMP VDR: a finding's N-level from its asset's criticality, its CVSS Environmental score and the agencies affected."
 depends_on = [
-    { slug = "fedramp_20x_vdr", min_version = "0.5.14", note = "import dependency: the method writes its end result as fedramp_20x_vdr evaluations of scheme coalfire and reads the open exposures, the finding reach, the PAIN levels and the timeframe rows. Floor v0.5.14, the release CI runs, on computing_core 0.16. v0.5.7 first carried exposures with host owners, register_method with documented_defaults, CITES_INPUT, and the method_defaults and run-configuration columns." },
+    { slug = "fedramp_20x_vdr", min_version = "0.5.16", note = "import dependency: the method writes its end result as fedramp_20x_vdr evaluations of scheme coalfire and reads the open exposures, the finding reach, the PAIN levels and the timeframe rows. Floor v0.5.16, the release CI runs: its source exposures (fedramp-20x-vdr-tap#106), which the finding Search names by exposure_id. On computing_core 0.16. v0.5.7 first carried exposures with host owners, register_method with documented_defaults, CITES_INPUT, and the method_defaults and run-configuration columns." },
     { slug = "computing_core", min_version = "0.16.2", note = "vocabulary dependency: a stamp points at a computing_core program, host or host group. Floor v0.16.2, the release CI runs (fedramp_20x_vdr 0.5.14 needs 0.16.1 or later); accepted below 0.17. v0.13.2 first carried host_group and MEMBER_OF_HOST_GROUP." },
-    { slug = "compliance_core", min_version = "0.9.7", note = "import dependency: the method reads vulnerability facts (the CVSS vector and its version) from compliance_core vulnerability nodes. Floor v0.9.7, the release CI runs; v0.9.4 was the floor of the base." },
+    { slug = "compliance_core", min_version = "0.9.9", note = "import dependency: the method reads vulnerability facts (the CVSS vector and its version) from compliance_core vulnerability nodes. Floor v0.9.9, the release CI runs and the floor of fedramp_20x_vdr v0.5.16; v0.9.4 was the floor of the base." },
 ]
 
 # Pure Python, no cryptography and no native dependencies.
@@ -42,4 +42,4 @@ coalfire-finding = "tap_plugin.coalfire_vdr.searches.finding.coalfire_finding"
 [[boot.records]]
 name = "ci"
 description = "RESERVED NAME (req-boot-bootstrap-ci-record): the stack this plugin's own tests run in — depends_on closure + self, offline, credential-free. The consumer flips self to editable."
-sha256 = "80d37739743906a34eeeec468d6d7dd55a6cd7ec725c058173f7239fb8ca3f4a"
+sha256 = "c3623216a52273bc74d1a84230e6b56a8a89399247deea32a09fac5102130f5b"
