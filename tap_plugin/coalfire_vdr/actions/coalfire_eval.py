@@ -41,6 +41,7 @@ from tap_plugin.fedramp_20x_vdr.models.vdr_exposure import VdrExposure
 from tap_cares.actions import NO_SECRETS, NO_SELF_TEST, ActionBase
 from tap_grid.gryphon import read_scope
 
+from ..fallback import CVSS_FALLBACK_SOURCES, OWN_VECTOR_NOT_3X, SOURCE_PATTERN
 from ..method import Rated, RatingError, rate_rows
 from ..rating import DEFAULT_N_RATING, LEVELS, SCOPES, UNSTATED_AGENCY_SCOPE
 
@@ -69,13 +70,13 @@ CITE_DIMENSIONS = {"fedramp.rule": "vdr"}
 CHUNK_ROWS = 2000
 
 CONFIG_SCHEMA: dict[str, Any] = {
-    "$id": "https://github.com/unified-systems-com/coalfire-vdr-tap/schemas/coalfire_eval.config.v1.json",
+    "$id": "https://github.com/unified-systems-com/coalfire-vdr-tap/schemas/coalfire_eval.config.v2.json",
     "title": "Coalfire VDR evaluations",
-    "description": "The two choices the Coalfire method leaves to the provider. Neither has a default: the paper's "
+    "description": "The choices the Coalfire method leaves to the provider. None has a default: the paper's "
     "N3 fits an effect on one agency, which a multi-tenant offering rarely is.",
     "type": "object",
     "additionalProperties": False,
-    "required": [DEFAULT_N_RATING, UNSTATED_AGENCY_SCOPE],
+    "required": [DEFAULT_N_RATING, UNSTATED_AGENCY_SCOPE, CVSS_FALLBACK_SOURCES],
     "properties": {
         DEFAULT_N_RATING: {
             "type": "string",
@@ -92,8 +93,27 @@ CONFIG_SCHEMA: dict[str, Any] = {
             "than one.",
             "enum": list(SCOPES),
         },
+        CVSS_FALLBACK_SOURCES: {
+            "type": "array",
+            "title": "CVSS 3.x fallback sources",
+            "description": "When a vulnerability's own CVSS vector is not 3.0 or 3.1 (a 4.0 or 2.0 primary), the rating "
+            "issuers whose own CVSS 3.x rating of the same CVE may be scored instead, in order: CSAF:<namespace> or "
+            "CNA:<orgId>. The first with a current 3.x rating is used, 3.1 before 3.0. Required, no default; [] uses "
+            "none.",
+            "items": {"type": "string", "pattern": SOURCE_PATTERN},
+            "uniqueItems": True,
+        },
     },
 }
+
+
+def _require_cvss_fallback_sources(settings: dict[str, Any]) -> dict[str, Any]:
+    """Step 1->2: version 2 adds ``cvss_fallback_sources``, which nothing may default (George, Q209a; explicit over
+    silent, Q85c). A version 1 configuration is refused until an operator declares it ([] for none) and saves it at 2."""
+    raise ValueError(
+        f"declare {CVSS_FALLBACK_SOURCES} (an ordered list of CSAF:<namespace> or CNA:<orgId>, [] for none); "
+        "version 2 has no default for it"
+    )
 
 _SITE_NOT_REGISTERED = "c0a1"
 _SITE_CANNOT_RATE = "c0a2"
@@ -113,7 +133,8 @@ class CoalfireEvalAction(ActionBase):
     # slowest, a re-send of every evaluation at 20,000 open exposures, took 648 s.
     DEADLINE: ClassVar[timedelta] = timedelta(minutes=30)
     CONFIG_SCHEMA: ClassVar[dict[str, Any]] = CONFIG_SCHEMA
-    CONFIG_SCHEMA_VERSION: ClassVar[int] = 1
+    CONFIG_SCHEMA_VERSION: ClassVar[int] = 2
+    CONFIG_MIGRATIONS: ClassVar[dict[int, Any]] = {2: _require_cvss_fallback_sources}
     SECRETS: ClassVar[Any] = NO_SECRETS
     SELF_TEST: ClassVar[Any] = NO_SELF_TEST
     # One evaluation per exposure and scheme, whatever the configuration: two runs would race for it.
@@ -325,12 +346,19 @@ def rationale(result: Rated, configuration: dict[str, Any]) -> str:
         if resolved.criticality is not None
         else "no criticality"
     )
+    fallback = result.cvss_fallback
+    used = (
+        f"CVSS {fallback.version} from {fallback.issuer or fallback.source} rating {fallback.source_key} "
+        f"({OWN_VECTOR_NOT_3X}: the vulnerability's own vector is not 3.0 or 3.1); "
+        if fallback is not None
+        else ""
+    )
     if resolved.environmental_metrics is None:
-        scores = "no Environmental metrics" + (f"; Base {r.base_score} (not used)" if r.base_score is not None else "")
+        scores = used + "no Environmental metrics" + (f"; Base {r.base_score} (not used)" if r.base_score is not None else "")
     elif r.unscorable_reason is not None:
-        scores = f"Environmental metrics ({_found(resolved.environmental_metrics)}) but no scorable vector ({r.unscorable_reason})"
+        scores = used + f"Environmental metrics ({_found(resolved.environmental_metrics)}) but no scorable vector ({r.unscorable_reason})"
     else:
-        scores = (
+        scores = used + (
             f"Base {r.base_score}, Environmental {r.environmental_score}, band {r.band}, from {r.environmental_vector} "
             f"({_found(resolved.environmental_metrics)})"
         )

@@ -196,7 +196,7 @@ class TestTheLevelCounts:
     def test_an_unclassified_asset_takes_the_configured_level_and_names_what_is_missing(self, runs: Any) -> None:
         Estate()
         runs.expose()
-        runs.evaluate(configuration=runs.configure({"default_n_rating": "N3", "unstated_agency_scope": "one"}))
+        runs.evaluate(configuration=runs.configure({"default_n_rating": "N3", "unstated_agency_scope": "one", "cvss_fallback_sources": []}))
         evaluation = only()
         assert evaluation.pain == "N3"  # the paper's Example B, under the paper's own fallback
         assert evaluation.method_defaults == {"pain": ["default_n_rating"]}
@@ -244,7 +244,7 @@ class TestInputsCited:
         assert evaluation.method_defaults == {"pain": ["unstated_agency_scope"]}
         assert "from the setting unstated_agency_scope" in evaluation.rationale
         assert SCOPE not in [t for t, _ in cited_types(evaluation)]
-        runs.evaluate(configuration=runs.configure({"default_n_rating": "N4", "unstated_agency_scope": "one"}))
+        runs.evaluate(configuration=runs.configure({"default_n_rating": "N4", "unstated_agency_scope": "one", "cvss_fallback_sources": []}))
         assert only().pain == "N3"
 
     @pytest.mark.spec("req-coalfire-vdr-eval-2")
@@ -430,7 +430,7 @@ class TestRegistration:
         cls = action.CoalfireEvalAction
         assert (cls.SECRETS, cls.SELF_TEST) == (NO_SECRETS, NO_SELF_TEST)
         assert (cls.OVERLAP_WITHIN_CONFIGURATION, cls.OVERLAP_ACROSS_CONFIGURATIONS) == (False, False)
-        assert cls.CONFIG_SCHEMA_VERSION == 1
+        assert cls.CONFIG_SCHEMA_VERSION == 2
 
 
 class TestSettings:
@@ -438,7 +438,7 @@ class TestSettings:
     @pytest.mark.spec("req-coalfire-vdr-eval-9")
     def test_both_settings_are_required_and_have_no_default(self) -> None:
         schema = action.CONFIG_SCHEMA
-        assert sorted(schema["required"]) == ["default_n_rating", "unstated_agency_scope"]
+        assert sorted(schema["required"]) == ["cvss_fallback_sources", "default_n_rating", "unstated_agency_scope"]
         assert sorted(schema["properties"]) == sorted(schema["required"])
         assert schema["additionalProperties"] is False
         assert all("default" not in prop for prop in schema["properties"].values())
@@ -452,10 +452,13 @@ class TestSettings:
         [
             {},
             {"default_n_rating": "N4"},
-            {"unstated_agency_scope": "one"},
-            {"default_n_rating": "N6", "unstated_agency_scope": "one"},
+            {"unstated_agency_scope": "one", "cvss_fallback_sources": []},
+            {"default_n_rating": "N6", "unstated_agency_scope": "one", "cvss_fallback_sources": []},
             {"default_n_rating": "N4", "unstated_agency_scope": "unstated"},
             {"default_n_rating": "N4", "unstated_agency_scope": "one", "extra": 1},
+            {"default_n_rating": "N4", "unstated_agency_scope": "one"},
+            {"default_n_rating": "N4", "unstated_agency_scope": "one", "cvss_fallback_sources": ["NVD"]},
+            {"default_n_rating": "N4", "unstated_agency_scope": "one", "cvss_fallback_sources": ["CNA:x", "CNA:x"]},
         ],
     )
     def test_a_configuration_without_them_is_refused_at_save(self, runs: Any, settings: dict[str, Any]) -> None:
@@ -467,7 +470,7 @@ class TestSettings:
     def test_the_configured_level_is_the_level_written(self, runs: Any, level: str) -> None:
         Estate()
         runs.expose()
-        runs.evaluate(configuration=runs.configure({"default_n_rating": level, "unstated_agency_scope": "one"}))
+        runs.evaluate(configuration=runs.configure({"default_n_rating": level, "unstated_agency_scope": "one", "cvss_fallback_sources": []}))
         assert only().pain == level
         assert f"Coalfire {level} from the setting default_n_rating" in only().rationale
 
@@ -479,7 +482,7 @@ class TestSeveralConfigurations:
         estate.classify()
         estate.add_finding(estate.add_host("h2"), "F-2")  # unclassified: takes the configured level
         runs.expose()
-        second = runs.configure({"default_n_rating": "N2", "unstated_agency_scope": "more_than_one"})
+        second = runs.configure({"default_n_rating": "N2", "unstated_agency_scope": "more_than_one", "cvss_fallback_sources": []})
         runs.evaluate()
         assert sorted(e.pain for e in evaluations()) == ["N4", "N4"]
         job = runs.evaluate(configuration=second)  # no run refuses because another configuration exists
@@ -497,7 +500,7 @@ class TestSeveralConfigurations:
         Estate()
         runs.expose()
         first = runs.evaluate()
-        runs.reconfigure(runs.configuration, {"default_n_rating": "N5", "unstated_agency_scope": "more_than_one"})
+        runs.reconfigure(runs.configuration, {"default_n_rating": "N5", "unstated_agency_scope": "more_than_one", "cvss_fallback_sources": []})
         second = runs.evaluate()
         assert only().pain == "N5"
         assert only().run_configuration_version == second.run_configuration_version > first.run_configuration_version
@@ -595,3 +598,11 @@ class TestStampLevels:
         assert evaluation.pain == "N1"  # the paper's Example C: Low criticality, 2.7, Minimal
         assert "Environmental 2.7" in evaluation.rationale
         assert "at program" in evaluation.rationale
+
+
+@pytest.mark.spec("req-coalfire-vdr-cvss-fallback")
+def test_a_version_1_configuration_is_refused_until_the_fallback_sources_are_declared() -> None:
+    """Q209a: version 2 adds a required setting with no default, so the 1->2 step refuses and names it."""
+    step = action.CoalfireEvalAction.CONFIG_MIGRATIONS[2]
+    with pytest.raises(ValueError, match="cvss_fallback_sources"):
+        step({"default_n_rating": "N4", "unstated_agency_scope": "one"})

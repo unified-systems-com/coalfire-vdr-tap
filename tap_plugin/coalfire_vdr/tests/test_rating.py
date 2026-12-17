@@ -13,7 +13,7 @@ from tap_plugin.coalfire_vdr.cvss import Score, environmental_score
 from tap_plugin.coalfire_vdr.rating import LEVELS, RatingError, rate
 from tap_plugin.coalfire_vdr.tests.paper_tables import CALIBRATION, EFFECT_LEVELS
 
-SETTINGS = {"default_n_rating": "N4", "unstated_agency_scope": "more_than_one"}
+SETTINGS = {"default_n_rating": "N4", "unstated_agency_scope": "more_than_one", "cvss_fallback_sources": []}
 SHELLSHOCK = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
 
 

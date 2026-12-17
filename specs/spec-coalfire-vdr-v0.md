@@ -57,6 +57,7 @@ What the plugin deliberately does not do: it does not decide which exposures exi
 | req-coalfire-vdr-calibration | [Calibration Table](#calibration-table) | Implemented | The paper's Figure 3 as twelve seeded rows: criticality and severity band to customer effect. |
 | req-coalfire-vdr-effect-levels | [Effect Level Table](#effect-level-table) | Implemented | FedRAMP's table as four seeded rows: customer effect and agency scope to N-level. |
 | req-coalfire-vdr-score | [Environmental Score](#environmental-score) | Implemented | The CVSS 3.0 and 3.1 Environmental score and its severity band, as a pure function. |
+| req-coalfire-vdr-cvss-fallback | [CVSS 3.x Fallback](#cvss-3x-fallback) | Implemented | When a vulnerability's own vector is not CVSS 3.0 or 3.1, the first configured rating issuer's CVSS 3.x rating of the same CVE is scored instead, and the evaluation records which and why. George, Q209a. |
 | req-coalfire-vdr-rating | [The Rating](#the-rating) | Implemented | The pure function from the resolved inputs and the tables to the effect and N-level, or to the configured level with the missing input named. |
 | req-coalfire-vdr-eval | [Evaluation Action](#evaluation-action) | Implemented | The `coalfire_eval` CARES action: the method's result for every open exposure as a `vdr_evaluation` of scheme `coalfire`, and its run configuration. |
 | req-coalfire-vdr-search | [The Searches](#the-searches) | Implemented | The `coalfire-pain`, `coalfire-assets` and `coalfire-summary` `module` Search runners. |
@@ -269,6 +270,34 @@ The module is marked for a later move to `compliance_core`, which owns the vulne
 | req-coalfire-vdr-score-4 | Bands | Implemented | 0.0 and 3.9 are `low`, 4.0 and 6.9 `medium`, 7.0 and 8.9 `high`, 9.0 and 10.0 `critical`. | The 0.0 case is the local choice above. |
 | req-coalfire-vdr-score-5 | No Django | Implemented | The module imports nothing from Django or the grid. | |
 
+### CVSS 3.x Fallback
+----
+RID: `req-coalfire-vdr-cvss-fallback`
+
+Status: `Implemented`
+
+The method scores a CVSS 3.0 or 3.1 vector only (`req-coalfire-vdr-score`). In the field, most unscorable exposures had a vulnerability whose primary vector was CVSS 4.0 (### exposures) or 2.0 (###), while another issuer's CVSS 3.1 rating of the same CVE was on the grid for nearly every one. George, Q209 ("yes to all"), 2026-12-17: when the exposure's own vector is not 3.0 or 3.1, use the highest-ranked CVSS 3.x rating on the grid for that CVE, record which rating was used and why, and keep `unsupported_version` when there is none. The ranking is declared here, not inferred from another plugin's configuration (atc2's call under "explicit over silent", Q85c).
+
+#### Implementation
+
+**The setting.** `cvss_fallback_sources`, required in the `coalfire_eval` run configuration, with no default: an ordered list of unique rating issuers, each `CSAF:<namespace>` or `CNA:<orgId>`, for example `["CSAF:https://alas.aws.amazon.com"]`. `[]` uses none. Any other entry is refused at save and by the Searches. A source names the issuer's container the way compliance_core's `compliance_vulnerability_rating` node, written by vuln_mosaic, keys it: `CSAF:<namespace>` matches the `source_key` `csaf:<namespace>:<CVE>`, and `CNA:<orgId>` matches `cna:<orgId>:<CVE>`, with any `#<scale>`.
+
+**When it applies.** Only when the vulnerability has a vector of its own and that vector declares a version other than 3.0 or 3.1 (its `CVSS:` prefix, else the record's `cvss_version`), the case the method calls `unsupported_version`. A vulnerability with no vector at all stays `no_vector`.
+
+**Which rating.** The current ratings (`state` `current`) with a `RATES_COMPLIANCE_VULNERABILITY` edge to the vulnerability, a `cvss_version` of `3.1` or `3.0` and a vector that declares that same version (a rating whose vector declares another version is skipped, never scored under the wrong one). The first source in the list that has one is used, 3.1 before 3.0 within a source, then the lowest `source_key`. Its vector and version are scored exactly as an own vector would be. With none, the exposure stays `unsupported_version` and takes `default_n_rating`, as before.
+
+**What is recorded.** On the evaluation, the rationale names the CVSS version, the issuer, the rating's `source_key` and the reason `own_vector_not_3x`, and a `CITES_INPUT` edge for `pain` goes to the rating node beside the vulnerability. On the `coalfire-pain` row, `cvss_fallback` is `{rating_id, source_key, issuer, version, vector, source, reason}`, or null. The walk-through's first step says the rating was scored instead, and why.
+
+**Upgrade.** The setting raises `CONFIG_SCHEMA_VERSION` to 2. The 1->2 step refuses with the setting named: a version 1 configuration is invalid (a run is `misconfigured`, the editor shows it invalid) until an operator declares the list and saves it at version 2. **The field configuration must add the setting on upgrade.** With `[]`, it rates exactly as before.
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-coalfire-vdr-cvss-fallback-1 | The First Listed 3.x Rating | Implemented | A vulnerability whose own vector is 4.0, or 2.0, with a current 3.1 rating from the first listed source, is rated from that rating's vector: the level, the rationale naming the version, issuer, `source_key` and `own_vector_not_3x`, a citation of the rating, and the `coalfire-pain` row's `cvss_fallback`. The list's order decides between sources, and 3.1 beats 3.0 within one. | George, Q209a, 2026-12-17. |
+| req-coalfire-vdr-cvss-fallback-2 | None Applies, Nothing Changes | Implemented | With `[]`, with only a withdrawn rating, a rating from an unlisted source, or a rating of another CVE, the exposure stays `unsupported_version` with `default_n_rating`. An own 3.0 or 3.1 vector is never replaced. | |
+| req-coalfire-vdr-cvss-fallback-3 | Required, No Default | Implemented | `cvss_fallback_sources` is required with no default; a missing, malformed or repeated entry is refused; the 1->2 migration step refuses, naming it. | Explicit over silent (Q85c). |
+
 ### The Rating
 ----
 RID: `req-coalfire-vdr-rating`
@@ -307,7 +336,7 @@ The method's result has to be where every other method's is. The step that compu
 
 `tap_plugin/coalfire_vdr/actions/coalfire_eval.py` holds `CoalfireEvalAction`, registered at `ready()` with `register_action("coalfire_eval", CoalfireEvalAction, scope="coalfire_vdr", ...)`. `ready()` also calls the base's `register_method(scheme="coalfire", evaluator="coalfire_vdr", collector=("coalfire_vdr", "coalfire_eval"), accepts_evidence=False, documented_defaults=...)`; the base stores that pair as the scheme's writer and does not look it up among collectors (read in `fedramp_20x_vdr` v0.5.6, `methods.py`).
 
-**Declarations.** `SECRETS = NO_SECRETS`; `SELF_TEST = NO_SELF_TEST`; `OVERLAP_WITHIN_CONFIGURATION = False`; it makes no outbound call and writes no file. `CONFIG_SCHEMA` (version 1, `additionalProperties: false`) has exactly the two required settings of `-8` and `-9`, and the documented defaults registered with the base are their two names, `default_n_rating` and `unstated_agency_scope`. `OVERLAP_ACROSS_CONFIGURATIONS = False` (`-10`). `DEADLINE` is 30 minutes, measured and approved (`-11`). A run writes in batches of at most 2,000 rows (`CHUNK_ROWS`), each its own transaction, an evaluation and its edges always together: core holds a lock per natural key until a batch commits, and the bound is the one the owner ruled for another plugin's chunked write (2026-11-23) and `stackarmor_vdr` uses. An update of an existing evaluation carries the version read. `tap_plugin/coalfire_vdr/method.py` holds the computation the action and the Searches share.
+**Declarations.** `SECRETS = NO_SECRETS`; `SELF_TEST = NO_SELF_TEST`; `OVERLAP_WITHIN_CONFIGURATION = False`; it makes no outbound call and writes no file. `CONFIG_SCHEMA` (version 2, `additionalProperties: false`) has exactly three required settings, those of `-8` and `-9` and `cvss_fallback_sources` (`req-coalfire-vdr-cvss-fallback`; version 1 had the first two, and its 1->2 step refuses until the third is declared), and the documented defaults registered with the base are their two names, `default_n_rating` and `unstated_agency_scope`. `OVERLAP_ACROSS_CONFIGURATIONS = False` (`-10`). `DEADLINE` is 30 minutes, measured and approved (`-11`). A run writes in batches of at most 2,000 rows (`CHUNK_ROWS`), each its own transaction, an evaluation and its edges always together: core holds a lock per natural key until a batch commits, and the bound is the one the owner ruled for another plugin's chunked write (2026-11-23) and `stackarmor_vdr` uses. An update of an existing evaluation carries the version read. `tap_plugin/coalfire_vdr/method.py` holds the computation the action and the Searches share.
 
 **One run.** It declares one scope, reads the open exposures (`open_exposure_rows`), the vulnerability facts of their findings, the stamps and the two tables, and rates each exposure with `rate`. For each open exposure it writes one `vdr_evaluation` under the exposure's key and scheme `coalfire`, with the dimension `vdr.scheme: coalfire` on the node and its `EVALUATES_EXPOSURE` edge:
 
@@ -366,6 +395,7 @@ Three `module` Search runners in `tap_plugin/coalfire_vdr/searches/pain.py`, reg
 | req-coalfire-vdr-search-2 | Both Scores Shown | Implemented | Every row carries the Base score and, when computed, the Environmental score and its vector. | |
 | req-coalfire-vdr-search-3 | Missing Is Named | Implemented | A row rated with the configured level names each missing input and the level's setting. | |
 | req-coalfire-vdr-search-4 | Required Inputs | Implemented | A run without `configuration_id`, or `coalfire-pain` without `fedramp_class`, is refused with the input named. | |
+| req-coalfire-vdr-search-8 | Class In Either Case | Implemented | `fedramp_class` given as `A` to `D` is read as `a` to `d` by `coalfire-pain`, `coalfire-summary` and `coalfire-finding`, and rows name it in lower case; any other value is refused as before. The Searches' input schema lists both cases. No run configuration holds the class, so no configuration version moves for it. | George, Q209c, 2026-12-17. |
 | req-coalfire-vdr-search-5 | Stores Nothing | Implemented | No runner writes a node or an edge. | |
 | req-coalfire-vdr-search-6 | Summary Adds Up | Implemented | Each `coalfire-summary` view's counts sum to the number of `coalfire-pain` rows. | |
 

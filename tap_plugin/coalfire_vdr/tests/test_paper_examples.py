@@ -16,7 +16,7 @@ NETWORK_CRITICAL = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"  # Base 9.8
 REFLECTED_XSS = "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N"  # Base 6.1
 
 #: Settings that would give the wrong answer if a rated example leaned on them.
-UNUSED = {"default_n_rating": "N5", "unstated_agency_scope": "more_than_one"}
+UNUSED = {"default_n_rating": "N5", "unstated_agency_scope": "more_than_one", "cvss_fallback_sources": []}
 
 
 def _rate(criticality: str | None, vector: str, fragment: str | None, scope: str | None, settings: dict[str, Any]) -> Any:
@@ -45,7 +45,7 @@ def test_example_a_high_criticality_high_band_several_agencies() -> None:
 
 def test_example_b_an_unclassified_asset_gets_the_configured_level() -> None:
     # req-coalfire-vdr-examples-2: with the paper's default configured, the paper's N3.
-    paper = {"default_n_rating": "N3", "unstated_agency_scope": "one"}
+    paper = {"default_n_rating": "N3", "unstated_agency_scope": "one", "cvss_fallback_sources": []}
     result = _rate(None, NETWORK_CRITICAL, "CR:L/IR:L/AR:L", None, paper)
     assert result.pain == "N3"
     assert result.missing == ("criticality",)

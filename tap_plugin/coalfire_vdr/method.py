@@ -16,7 +16,8 @@ from tap_plugin.compliance_core.models.compliance_vulnerability import Complianc
 
 from tap_grid.gryphon import read_scope
 
-from .cvss import Score, Unscorable, base_score, environmental_score
+from .cvss import SUPPORTED_VERSIONS, Score, Unscorable, base_score, declared_version, environmental_score
+from .fallback import Fallback, FallbackSettingError, fallbacks, sources_of
 from .models.calibration_cell import SEVERITY_BANDS, CalibrationCell
 from .models.effect_level import EffectLevel
 from .rating import CRITICALITIES, EFFECTS, Rating, RatingError, rate
@@ -43,6 +44,8 @@ class Rated:
     vulnerability: Any | None
     cell_id: str | None
     effect_id: str | None
+    #: The CVSS 3.x rating used in place of the vulnerability's own vector, when one was (`req-coalfire-vdr-cvss-fallback`).
+    cvss_fallback: Fallback | None = None
 
     @property
     def cited(self) -> tuple[str, ...]:
@@ -54,6 +57,8 @@ class Rated:
             ids.append(self.resolved.agency_scope.stamp_id)
         if self.vulnerability is not None:
             ids.append(str(self.vulnerability.entity_id))
+        if self.cvss_fallback is not None:
+            ids.append(self.cvss_fallback.rating_id)  # the rating the score was computed from
         ids.extend(i for i in (self.cell_id, self.effect_id) if i is not None)
         return tuple(sorted(set(ids)))
 
@@ -99,11 +104,21 @@ def _vulnerabilities(vuln_ids: set[str], *, db_alias: str) -> dict[str, Any]:
 
 
 def rate_row(
-    row: Mapping[str, Any], vulnerability: Any | None, index: StampIndex, tables: Tables, settings: Mapping[str, object]
+    row: Mapping[str, Any],
+    vulnerability: Any | None,
+    index: StampIndex,
+    tables: Tables,
+    settings: Mapping[str, object],
+    fallback: Fallback | None = None,
 ) -> Rated:
-    """Rate one row from what was already read. Raises `RatingError` for a setting or a table the rating cannot use."""
+    """Rate one row from what was already read. Raises `RatingError` for a setting or a table the rating cannot use.
+
+    ``fallback`` is the CVSS 3.x rating that stands in for the vulnerability's own vector when that is another version.
+    """
     vector = getattr(vulnerability, "cvss_vector", None)
     version = getattr(vulnerability, "cvss_version", None)
+    if fallback is not None:
+        vector, version = fallback.vector, fallback.version
     resolved = resolve(row, index, vector=vector, version=version)
 
     score: Score | None = None
@@ -144,6 +159,7 @@ def rate_row(
         vulnerability=vulnerability,
         cell_id=tables.cell_ids.get((rating.criticality, rating.band)) if rated else None,  # type: ignore[arg-type]
         effect_id=tables.effect_ids.get(rating.effect) if rated else None,  # type: ignore[arg-type]
+        cvss_fallback=fallback,
     )
 
 
@@ -152,6 +168,10 @@ def rate_rows(
 ) -> list[Rated]:
     """Rate every row, in order, reading the grid once. An empty table or a bad setting raises `RatingError`."""
     tables = load_tables(db_alias=db_alias)
+    try:
+        sources = sources_of(settings)  # checked on every call, like the other settings
+    except FallbackSettingError as exc:
+        raise RatingError(str(exc)) from exc
     if not rows:
         # The settings are still checked, so a configuration that cannot rate fails on an empty grid too.
         rate(
@@ -163,8 +183,22 @@ def rate_rows(
     programs = {p for r in rows for p in row_programs(r)}
     hosts = {str(r["host_id"]) for r in rows if r.get("host_id")}
     index = load_stamps(programs, hosts, db_alias=db_alias)
+    # Q209a: a vulnerability whose own vector is another CVSS version may be scored from a configured 3.x rating.
+    other_version = [
+        v
+        for v, row in vulnerabilities.items()
+        if declared_version(row.cvss_vector, row.cvss_version) not in (None, *SUPPORTED_VERSIONS)
+    ]
+    stand_in = fallbacks(vulnerabilities, other_version, sources, db_alias=db_alias)
     return [
-        rate_row(r, vulnerabilities.get(str(r["vuln_id"])) if r.get("vuln_id") else None, index, tables, settings)
+        rate_row(
+            r,
+            vulnerabilities.get(str(r["vuln_id"])) if r.get("vuln_id") else None,
+            index,
+            tables,
+            settings,
+            stand_in.get(str(r["vuln_id"])) if r.get("vuln_id") else None,
+        )
         for r in rows
     ]
 
