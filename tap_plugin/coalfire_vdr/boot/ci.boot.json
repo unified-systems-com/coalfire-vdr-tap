@@ -44,7 +44,7 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/coalfire-vdr-tap",
-          "rev": "v0.1.3"
+          "rev": "v0.1.4"
         }
       }
     ]

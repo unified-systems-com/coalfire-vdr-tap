@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.4](https://github.com/unified-systems-com/coalfire-vdr-tap/compare/v0.1.3...v0.1.4) (2026-12-17)
+
+
+### Features
+
+* score a CVSS 3.x rating when the vulnerability's own vector is not 3.x ([c1e945f](https://github.com/unified-systems-com/coalfire-vdr-tap/commit/c1e945fe9d0997a8d899ec1f74e523ed3fc08947))
+* score a CVSS 3.x rating when the vulnerability's own vector is not 3.x ([18eafa0](https://github.com/unified-systems-com/coalfire-vdr-tap/commit/18eafa0f9ff25b33e1e4f795f891246765bddfc2))
+* ship an opt-in pages bundle of the plugin's Search records and finding page ([d3201af](https://github.com/unified-systems-com/coalfire-vdr-tap/commit/d3201afced2fdce189150cdb3e02c6c67bc8b7b5))
+* ship an opt-in pages bundle of the plugin's Search records and finding page ([bf12063](https://github.com/unified-systems-com/coalfire-vdr-tap/commit/bf1206358c995fadf61fdf5dbd8715f7065389f5))
+
+
+### Bug Fixes
+
+* skip a fallback rating whose vector declares another version ([c47e349](https://github.com/unified-systems-com/coalfire-vdr-tap/commit/c47e3495325acbe7aa0f15ab076e5b854835aa8a))
+* sort the pages bundle test's imports ([3b8e7c8](https://github.com/unified-systems-com/coalfire-vdr-tap/commit/3b8e7c8baea6de8ed9c97e77ca9bb27700620e54))
+
 ## [0.1.3](https://github.com/unified-systems-com/coalfire-vdr-tap/compare/v0.1.2...v0.1.3) (2026-12-17)
 
 
