@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.3](https://github.com/unified-systems-com/coalfire-vdr-tap/compare/v0.1.2...v0.1.3) (2026-12-17)
+
+
+### Bug Fixes
+
+* name an exposure by its id in the coalfire-finding Search ([cd1a13e](https://github.com/unified-systems-com/coalfire-vdr-tap/commit/cd1a13e864c152c3fefab87ae4cff97de8085194))
+* name an exposure by its id in the coalfire-finding Search ([a74c1c0](https://github.com/unified-systems-com/coalfire-vdr-tap/commit/a74c1c0c5326cde7769c5d33985930ccec5f8538))
+* raise the fedramp_20x_vdr floor and CI pin to v0.5.16 ([5fd2479](https://github.com/unified-systems-com/coalfire-vdr-tap/commit/5fd24795fd2d78c4fb8a498df79cfaaefa934954))
+
 ## [0.1.2](https://github.com/unified-systems-com/coalfire-vdr-tap/compare/v0.1.1...v0.1.2) (2026-12-16)
 
 
