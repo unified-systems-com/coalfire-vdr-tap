@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.2.0](https://github.com/unified-systems-com/coalfire-vdr-tap/compare/v0.1.4...v0.2.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* raise the fedramp_20x_vdr requirement to 0.6.0 in pyproject
+* PAIN-only evaluations and no accepts_evidence, on fedramp_20x_vdr 0.6.0
+* drop accepts_evidence and the two flag columns, for fedramp_20x_vdr 0.6.0
+
+### Bug Fixes
+
+* drop accepts_evidence and the two flag columns, for fedramp_20x_vdr 0.6.0 ([9db9c13](https://github.com/unified-systems-com/coalfire-vdr-tap/commit/9db9c13c69f9d1ef3d2dce5fadb104e23f5892cf))
+* PAIN-only evaluations and no accepts_evidence, on fedramp_20x_vdr 0.6.0 ([c2e2881](https://github.com/unified-systems-com/coalfire-vdr-tap/commit/c2e28814432479c86f2ece57cbb416c7c5dfc616))
+* PAIN-only evaluations and no accepts_evidence, on fedramp_20x_vdr 0.6.0 ([078faad](https://github.com/unified-systems-com/coalfire-vdr-tap/commit/078faad3ac3b4ddad52d8a60e17318df0e9b2b3b))
+* pin the CI record to fedramp_20x_vdr v0.6.0 ([d5114de](https://github.com/unified-systems-com/coalfire-vdr-tap/commit/d5114de60e9a99da84d60804d8437aad993c4314))
+* raise the fedramp_20x_vdr requirement to 0.6.0 in pyproject ([18f043a](https://github.com/unified-systems-com/coalfire-vdr-tap/commit/18f043a344cc900d18eb2891ba7dbb6e3d3fc5b9))
+
 ## [0.1.4](https://github.com/unified-systems-com/coalfire-vdr-tap/compare/v0.1.3...v0.1.4) (2026-12-17)
 
 
