@@ -46,13 +46,11 @@ class CoalfireVdrConfig(TapPluginConfig):
             ),
         )
         # The base stores the pair as the scheme's writer and does not look it up among collectors, so an action
-        # registers as one. A person's evidence never backs a factor of the method's own evaluations: they are its
-        # result, re-sent each time it changes (accepts_evidence=False).
+        # registers as one. A method sets PAIN only (fedramp_20x_vdr 0.6.0, Q202c).
         register_method(
             scheme=SCHEME,
             evaluator=EVALUATOR,
             collector=(ACTION_SCOPE, ACTION_KEY),
-            accepts_evidence=False,
             # The names an evaluation may put in `method_defaults`: the action's two required settings.
             documented_defaults=DOCUMENTED_DEFAULTS,
         )

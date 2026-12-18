@@ -199,7 +199,8 @@ def pain_row(
     scope = _decided(resolved.agency_scope, "rationale")
     stored_pain = getattr(stored, "pain", None) or None
     evaluated_at = getattr(stored, "evaluated_at", None)
-    # The base reads a null factor as the worst case, and the method sets neither (`req-coalfire-vdr-eval-4`).
+    # The method rates PAIN only; its row takes the worst-case column, as before (the base's analysis records are not
+    # read here yet).
     column = exposure_column(None, None)
     return {
         "exposure_id": x["exposure_id"],

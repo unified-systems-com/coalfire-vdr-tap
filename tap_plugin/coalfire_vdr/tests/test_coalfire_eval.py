@@ -128,7 +128,6 @@ SIX = sorted((t, ["pain"]) for t in (CRITICALITY, METRICS, SCOPE, VULN, CELL, EF
 
 class TestOnePerOpenExposure:
     @pytest.mark.spec("req-coalfire-vdr-eval-1")
-    @pytest.mark.spec("req-coalfire-vdr-eval-4")
     @pytest.mark.spec("req-coalfire-vdr-examples-1")
     def test_a_rated_exposure_gets_one_evaluation_with_the_papers_level(self, runs: Any) -> None:
         estate = Estate()
@@ -139,7 +138,6 @@ class TestOnePerOpenExposure:
         (exposure,) = exposure_ids()
         assert (evaluation.pain, evaluation.evaluator, evaluation.scheme) == ("N4", "coalfire_vdr", "coalfire")
         assert evaluation.evaluated_at is not None
-        assert (evaluation.likely_exploitable, evaluation.internet_reachable) == (None, None)
         assert evaluation.method_defaults is None
         assert str(evaluation.run_configuration_id) == str(runs.configuration.entity_id)
         assert evaluation.run_configuration_version == job.run_configuration_version
@@ -189,7 +187,6 @@ class TestTheLevelCounts:
         by_default = {bool(e.method_defaults): e for e in evaluations()}
         assert by_default[True].method_defaults == {"pain": ["default_n_rating"]}
         assert sorted(f["pain"] for f in backed.values()) == ["N4", "N4"]
-        assert all(f["likely_exploitable"] is None and f["internet_reachable"] is None for f in backed.values())
 
     @pytest.mark.spec("req-coalfire-vdr-eval-2")
     @pytest.mark.spec("req-coalfire-vdr-examples-2")
@@ -340,25 +337,6 @@ class TestSafeToRunAgain:
 
 
 class TestRepairs:
-    @pytest.mark.spec("req-coalfire-vdr-eval-4")
-    def test_a_factor_another_writer_set_is_cleared(self, runs: Any) -> None:
-        estate = Estate()
-        estate.classify()
-        runs.expose()
-        runs.evaluate()
-        evaluation = only()
-        # Written at model level: the base refuses a service-layer patch of an evaluation that carries a run
-        # configuration id (its stored UUID fails the field's own string schema), which is the base's to fix.
-        vdr.VdrEvaluation.objects.filter(pk=evaluation.pk).update(likely_exploitable=False, internet_reachable=False)
-        assert only().likely_exploitable is False
-        job = runs.evaluate()
-        assert job.effects_recorded == 1
-        assert (only().likely_exploitable, only().internet_reachable) == (None, None)
-        assert runs.evaluate().effects_recorded == 0
-        (exposure,) = exposure_ids()
-        backed = backed_factors([exposure], scheme="coalfire")[exposure]
-        assert (backed["likely_exploitable"], backed["internet_reachable"]) == (None, None)
-
     @pytest.mark.spec("req-coalfire-vdr-eval-1")
     def test_an_edge_to_an_exposure_that_is_not_its_own_is_removed(self, runs: Any) -> None:
         estate = Estate()
@@ -389,22 +367,22 @@ class TestOtherSchemes:
         (row,) = open_exposure_rows()
         other = grid.node(
             "fedramp_20x_vdr__vdr_evaluation",
-            {**evaluation_key(row, "max"), "pain": "N5", "evaluator": "a person", "rationale": "by hand"},
-            dimensions={"fedramp.rule": "vdr", "vdr.scheme": "max"},
+            {**evaluation_key(row, "another"), "pain": "N5", "evaluator": "a person", "rationale": "by hand"},
+            dimensions={"fedramp.rule": "vdr", "vdr.scheme": "another"},
         )
         version = Entity.objects.get(pk=other.pk).version
         runs.evaluate()
         assert Entity.objects.get(pk=other.pk).version == version
-        assert [e.pain for e in evaluations("max")] == ["N5"]
+        assert [e.pain for e in evaluations("another")] == ["N5"]
         assert [e.pain for e in evaluations()] == ["N4"]
 
 
 class TestRegistration:
     @pytest.mark.spec("req-coalfire-vdr-eval-7")
-    def test_the_scheme_is_registered_to_the_action_and_takes_no_evidence(self, runs: Any) -> None:
+    def test_the_scheme_is_registered_to_the_action(self, runs: Any) -> None:
         method = registered_method("coalfire")
         assert method is not None
-        assert (method.evaluator, method.accepts_evidence) == ("coalfire_vdr", False)
+        assert method.evaluator == "coalfire_vdr"
         assert tuple(method.collector) == ("coalfire_vdr", "coalfire_eval")
         assert sorted(method.documented_defaults) == ["default_n_rating", "unstated_agency_scope"]
         estate = Estate()
