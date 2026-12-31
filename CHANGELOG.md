@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0](https://github.com/unified-systems-com/coalfire-vdr-tap/compare/v0.2.0...v0.3.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* needs tap 0.10.0-rc.1 or later and a fresh grid.
+
+### Bug Fixes
+
+* run on tap 0.10 ([4453e46](https://github.com/unified-systems-com/coalfire-vdr-tap/commit/4453e46b7de188a7bcd72a18eec4fa87acd115ce))
+
 ## [0.2.0](https://github.com/unified-systems-com/coalfire-vdr-tap/compare/v0.1.4...v0.2.0) (2026-12-18)
 
 
