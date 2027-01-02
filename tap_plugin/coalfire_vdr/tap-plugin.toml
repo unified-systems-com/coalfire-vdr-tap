@@ -45,4 +45,4 @@ coalfire-finding = "tap_plugin.coalfire_vdr.searches.finding.coalfire_finding"
 [[boot.records]]
 name = "ci"
 description = "RESERVED NAME (req-boot-bootstrap-ci-record): the stack this plugin's own tests run in — depends_on closure + self, offline, credential-free. The consumer flips self to editable."
-sha256 = "54d217dca4aac1b531ef4557c432d45505021a74c058e66dada9a927e8459a40"
+sha256 = "e6bca7086d8ab51f4440d36efc259c53e050a63d87c348b37511bb32dba33980"
