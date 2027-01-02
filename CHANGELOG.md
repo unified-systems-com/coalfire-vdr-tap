@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.1](https://github.com/unified-systems-com/coalfire-vdr-tap/compare/v0.3.0...v0.3.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* require tap 0.10.0 ([817610a](https://github.com/unified-systems-com/coalfire-vdr-tap/commit/817610a9879027946d47a46fc169484d584072ac))
+* require tap 0.10.0 ([2a08bc7](https://github.com/unified-systems-com/coalfire-vdr-tap/commit/2a08bc7127b873b220af83142d827f0986ddd5e1))
+
 ## [0.3.0](https://github.com/unified-systems-com/coalfire-vdr-tap/compare/v0.2.0...v0.3.0) (2026-12-31)
 
 
